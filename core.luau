@@ -9669,9 +9669,9 @@ function Tab:AddCardGrid(opts)
 	statusIcon.Visible = false
 	statusIcon.ZIndex = Z.Content + 3
 	statusIcon.Parent = statusHolder
-	local loadingSpin
+	local loadingConnection
 	self._janitor:Add(statusIcon.Destroying:Connect(function()
-		if loadingSpin then loadingSpin:Cancel(); loadingSpin = nil end
+		if loadingConnection then loadingConnection:Disconnect(); loadingConnection = nil end
 	end))
 
 	local statusLabel = Instance.new("TextLabel")
@@ -10140,7 +10140,7 @@ function Tab:AddCardGrid(opts)
 
 	local function setStatus(msg, kind)
 		local visible = msg ~= nil and msg ~= ""
-		if loadingSpin then loadingSpin:Cancel(); loadingSpin = nil end
+		if loadingConnection then loadingConnection:Disconnect(); loadingConnection = nil end
 		statusIcon.Rotation = 0
 		statusLabel.Text = msg or ""
 		statusHolder.Visible = visible
@@ -10150,12 +10150,13 @@ function Tab:AddCardGrid(opts)
 			statusIcon.Image = ResolveIcon(iconName)
 		end
 		if visible and kind == "loading" then
-			loadingSpin = TweenService:Create(
-				statusIcon,
-				TweenInfo.new(0.9, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1, false),
-				{Rotation = 360}
-			)
-			loadingSpin:Play()
+			loadingConnection = RunService.RenderStepped:Connect(function(dt)
+				if not statusIcon.Parent or not statusHolder.Visible then
+					if loadingConnection then loadingConnection:Disconnect(); loadingConnection = nil end
+					return
+				end
+				statusIcon.Rotation = (statusIcon.Rotation + dt * 300) % 360
+			end)
 		end
 	end
 
