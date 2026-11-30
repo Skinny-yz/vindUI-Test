@@ -3,8 +3,8 @@ local Players = game:GetService("Players")
 local LocalPlayer = Players.LocalPlayer
 
 getgenv().CONFIG = {
-    Theme = "Dark", -- Dark, Light, Midnight, Forest
-    Font = "Figtree", -- Figtree, Gotham, Source Sans, Arial, Code
+    Theme = "Dark", -- Dark, Light, Midnight, Forest, Ocean, Sakura, Amethyst, Amber, Nord, Mint
+    Font = "Figtree", -- Figtree, Inter (if available), Gotham, Roboto, Nunito, Source Sans, Ubuntu, Roboto Condensed, Builder Sans, Merriweather, Arial, Code
     -- Optional startup intro. Set Enabled = false to skip it completely.
     Intro = {
         Enabled = true,

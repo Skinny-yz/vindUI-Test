@@ -583,30 +583,55 @@ local function LoadFonts()
 end
 
 local Fonts = LoadFonts()
-local FontPresetNames = {"Figtree", "Gotham", "Source Sans", "Arial", "Code"}
+local FontPresetNames = {"Figtree"}
 local FontPresets = {
-	["Figtree"] = {Regular = Fonts.Regular, SemiBold = Fonts.SemiBold, Measure = Enum.Font.GothamSemibold},
-	["Gotham"] = {
-		Regular = Font.fromEnum(Enum.Font.Gotham),
-		SemiBold = Font.fromEnum(Enum.Font.GothamSemibold),
-		Measure = Enum.Font.GothamSemibold,
-	},
-	["Source Sans"] = {
-		Regular = Font.fromEnum(Enum.Font.SourceSans),
-		SemiBold = Font.fromEnum(Enum.Font.SourceSansSemibold),
-		Measure = Enum.Font.SourceSansSemibold,
-	},
-	["Arial"] = {
-		Regular = Font.fromEnum(Enum.Font.Arial),
-		SemiBold = Font.fromEnum(Enum.Font.Arial),
-		Measure = Enum.Font.Arial,
-	},
-	["Code"] = {
-		Regular = Font.fromEnum(Enum.Font.Code),
-		SemiBold = Font.fromEnum(Enum.Font.Code),
-		Measure = Enum.Font.Code,
-	},
+	Figtree = {Regular = Fonts.Regular, SemiBold = Fonts.SemiBold, Measure = Enum.Font.GothamSemibold},
 }
+
+local function AddFontPreset(displayName, regularFont, measureFont)
+	if not regularFont then return end
+	local ok, semibold = pcall(function()
+		return Font.new(regularFont.Family, Enum.FontWeight.SemiBold, Enum.FontStyle.Normal)
+	end)
+	if not ok then semibold = regularFont end
+	FontPresets[displayName] = {
+		Regular = regularFont,
+		SemiBold = semibold,
+		Measure = measureFont,
+	}
+	table.insert(FontPresetNames, displayName)
+end
+
+local function AddEnumFontPreset(displayName, enumName, measureEnumName)
+	local ok, regularFont = pcall(function()
+		return Font.fromEnum(Enum.Font[enumName])
+	end)
+	if not ok then return end
+	local measureFont = Enum.Font[measureEnumName or enumName] or Enum.Font.GothamSemibold
+	AddFontPreset(displayName, regularFont, measureFont)
+end
+
+local function AddNamedFontPreset(displayName, familyName, measureEnumName)
+	local ok, regularFont = pcall(function()
+		return Font.fromName(familyName, Enum.FontWeight.Regular, Enum.FontStyle.Normal)
+	end)
+	if not ok then return end
+	local measureFont = Enum.Font[measureEnumName or "Roboto"] or Enum.Font.GothamSemibold
+	AddFontPreset(displayName, regularFont, measureFont)
+end
+
+-- Inter is included when the Roblox client has that built-in family available.
+AddNamedFontPreset("Inter", "Inter", "Roboto")
+AddEnumFontPreset("Gotham", "Gotham", "GothamSemibold")
+AddEnumFontPreset("Roboto", "Roboto")
+AddEnumFontPreset("Nunito", "Nunito")
+AddEnumFontPreset("Source Sans", "SourceSans", "SourceSansSemibold")
+AddEnumFontPreset("Ubuntu", "Ubuntu")
+AddEnumFontPreset("Roboto Condensed", "RobotoCondensed")
+AddEnumFontPreset("Builder Sans", "BuilderSans", "BuilderSansMedium")
+AddEnumFontPreset("Merriweather", "Merriweather")
+AddEnumFontPreset("Arial", "Arial")
+AddEnumFontPreset("Code", "Code")
 
 NullUI.Theme = {
 	Background     = Color3.fromRGB(18, 20, 27),
@@ -636,7 +661,17 @@ local ThemePresets = {
  Light = {{247,246,243},{235,233,227},{43,48,59},{116,122,136},{98,118,194}},
  Midnight = {{14,20,31},{25,34,50},{233,239,249},{151,165,188},{123,165,222}},
  Forest = {{17,27,23},{29,43,35},{233,241,235},{151,173,158},{125,191,147}},
+ Ocean = {{15,25,33},{25,39,49},{233,243,247},{151,177,187},{104,190,208}},
+ Sakura = {{31,23,32},{46,34,48},{248,239,246},{185,158,180},{218,142,183}},
+ Amethyst = {{23,20,34},{36,31,52},{243,239,252},{171,160,194},{165,139,224}},
+ Amber = {{31,25,19},{46,38,29},{249,243,233},{181,164,141},{217,165,99}},
+ Nord = {{28,32,39},{40,46,56},{236,239,244},{167,176,190},{136,192,208}},
+ Mint = {{19,29,28},{29,44,42},{232,244,240},{154,180,173},{116,196,169}},
 }
+local ThemePresetNames = {"Dark", "Light", "Midnight", "Forest", "Ocean", "Sakura", "Amethyst", "Amber", "Nord", "Mint"}
+function NullUI:GetThemes()
+	return table.clone(ThemePresetNames)
+end
 local BaseThemeTokens = {"Background", "Surface", "Text", "TextDim", "Accent"}
 local function CompletePalette(base)
  local light = base.Background.R*.2126 + base.Background.G*.7152 + base.Background.B*.0722 > .5
@@ -11003,7 +11038,7 @@ function Window:AddAppearanceTab(options)
 	themeSection:AddDropdown({Text = "Font family", Options = NullUI:GetFonts(), Default = NullUI._FontName or "Figtree", Callback = function(name)
 		NullUI:SetFont(name)
 	end})
-	themeSection:AddDropdown({Text = "Theme", Options = {"Dark", "Light", "Midnight", "Forest"}, Default = NullUI._ThemeName or "Dark", Callback = function(name)
+	themeSection:AddDropdown({Text = "Theme", Options = NullUI:GetThemes(), Default = NullUI._ThemeName or "Dark", Callback = function(name)
 		NullUI:SetTheme(name)
 		for token, picker in pairs(pickers) do picker:Set(NullUI.Theme[token], true) end
 	end})

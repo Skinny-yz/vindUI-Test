@@ -4,7 +4,9 @@ Substitua os arquivos do pacote e mescle as pastas modules e tests com as do rep
 
 Inclui o handler de callbacks e a intro com blur. New Elements continua removido.
 
-No exemplo, CONFIG.Theme define Dark, Light, Midnight ou Forest antes de abrir a intro. O tema tambem pode ser trocado durante o uso com VindUI:SetTheme("Midnight").
+No exemplo, CONFIG.Theme define Dark, Light, Midnight, Forest, Ocean, Sakura, Amethyst, Amber, Nord ou Mint antes de abrir a intro. O tema tambem pode ser trocado durante o uso com VindUI:SetTheme("Ocean").
+
+Na aba Appearance, escolha entre as familias de fonte Figtree, Gotham, Roboto, Nunito, Source Sans, Ubuntu, Roboto Condensed, Builder Sans, Merriweather, Arial e Code. Inter tambem aparece quando o cliente Roblox consegue carregar essa familia.
 
 Teste: npm install, depois npm run test:ui.
 O antigo teste smoke falha tambem na versao original; os testes especificos de UI passam.

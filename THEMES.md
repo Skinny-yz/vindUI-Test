@@ -1,8 +1,8 @@
 # Temas completos
 
-Os presets Dark, Light, Midnight e Forest agora incluem as cores de controles, bordas e estados. As mudancas sao aplicadas aos elementos abertos e aos criados depois, sem mudar os valores dos controles.
+Os presets Dark, Light, Midnight, Forest, Ocean, Sakura, Amethyst, Amber, Nord e Mint incluem as cores de controles, bordas e estados. As mudancas sao aplicadas aos elementos abertos e aos criados depois, sem mudar os valores dos controles.
 
-As quatro paletas têm identidades próprias: Dark usa grafite e lilás, Light usa tons de papel e azul, Midnight usa azul-noite e azul-claro, e Forest usa verde-pinho e sálvia. Superfícies, bordas e cores de estado acompanham cada preset.
+As dez paletas têm identidades próprias: Dark usa grafite e lilás; Light usa tons de papel e azul; Midnight usa azul-noite; Forest e Mint usam verdes suaves; Ocean usa azul-petróleo; Sakura usa rosa ameixa; Amethyst usa violeta; Amber usa tons quentes; e Nord usa azul acinzentado. Superfícies, bordas e cores de estado acompanham cada preset.
 
 Ao trocar de aba, o destaque colorido desliza junto com a barrinha lateral; o conteúdo também entra com uma transição curta. O cartão do perfil no rodapé é compacto e acompanha o tema.
 
@@ -12,7 +12,7 @@ VindUI:SetTheme("Midnight")
 
 No exemplo, altere CONFIG.Theme. O tema e aplicado antes da intro.
 
-Na aba Appearance, escolha tambem a familia de fonte: Figtree, Gotham, Source Sans, Arial ou Code. A troca atualiza os textos que ja estao na tela e os elementos criados depois.
+Na aba Appearance, escolha tambem a familia de fonte: Figtree, Inter (quando disponível no cliente), Gotham, Roboto, Nunito, Source Sans, Ubuntu, Roboto Condensed, Builder Sans, Merriweather, Arial ou Code. A troca atualiza os textos que ja estao na tela e os elementos criados depois. A lista omite familias que o cliente não consegue carregar.
 
 Cobertura: janela, navegacao, cards, toggles ligados/desligados, knobs, sliders, campos, placeholders, menus, bordas, dialogos, notificacoes, console, changelog, intro e superficies/textos dos paineis de integracao. As cores da marca Spotify, medalhas, avatares e os valores escolhidos no color picker continuam representando seus conteudos. Cores explicitamente fornecidas em opcoes como Intro.TextColor e GradientCard.ColorA/ColorB sao preservadas.
 
