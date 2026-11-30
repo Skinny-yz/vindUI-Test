@@ -2486,7 +2486,7 @@ local DRAG_THRESHOLD = 6
 local function BaseCard(parent, height)
 	local card = Instance.new("Frame")
 	BindTheme(card, "BackgroundColor3", "Card")
-	card.BackgroundTransparency = 0.96
+	card.BackgroundTransparency = 0.94
 	card.BorderSizePixel = 0
 	card.Size = UDim2.new(1, 0, 0, height or 44)
 	card.ZIndex = Z.Content
@@ -5699,7 +5699,7 @@ function Tab:AddButton(opts)
 		Tween(chev, { ImageColor3 = ThemeValue("Text"), Position = UDim2.new(1, -12, 0.5, 0) }, 0.15)
 	end)
 	click.MouseLeave:Connect(function()
-		Tween(card, { BackgroundTransparency = 0.96 }, 0.15)
+		Tween(card, { BackgroundTransparency = 0.94 }, 0.15)
 		Tween(chev, { ImageColor3 = ThemeValue("TextDim"), Position = UDim2.new(1, -16, 0.5, 0) }, 0.15)
 	end)
 	click.MouseButton1Click:Connect(function()
@@ -5816,7 +5816,7 @@ function Tab:AddCard(opts)
 			Tween(chev, { ImageColor3 = ThemeValue("Text"), Position = UDim2.new(1, -12, 0.5, 0) }, 0.15)
 		end)
 		click.MouseLeave:Connect(function()
-			Tween(card, { BackgroundTransparency = 0.96 }, 0.15)
+			Tween(card, { BackgroundTransparency = 0.94 }, 0.15)
 			Tween(chev, { ImageColor3 = ThemeValue("TextDim"), Position = UDim2.new(1, -16, 0.5, 0) }, 0.15)
 		end)
 		click.MouseButton1Click:Connect(function()
@@ -7083,7 +7083,7 @@ function Tab:AddToggle(opts)
 		end
 	end)
 	card.MouseLeave:Connect(function()
-		Tween(card, { BackgroundTransparency = 0.96 }, 0.15)
+		Tween(card, { BackgroundTransparency = 0.94 }, 0.15)
 		if not state then
 			Tween(switchStroke, { Transparency = 0.72 }, 0.15)
 			Tween(switchBg, { BackgroundTransparency = 0.32 }, 0.15)
@@ -7100,7 +7100,7 @@ function Tab:AddToggle(opts)
 		Get = function() return state end,
 		SetLocked = function(_, v)
 			locked = v == true
-			card.BackgroundTransparency = locked and 0.98 or 0.96
+			card.BackgroundTransparency = locked and 0.98 or 0.94
 		end,
 		OnChanged = function(_, fn) return signal.Connect(fn) end,
 		Destroy = function() signal.Clear(); card:Destroy() end,
@@ -7209,7 +7209,7 @@ function Tab:AddCheckbox(opts)
 		end
 	end)
 	card.MouseLeave:Connect(function()
-		Tween(card, { BackgroundTransparency = 0.96 }, 0.15)
+		Tween(card, { BackgroundTransparency = 0.94 }, 0.15)
 		if not state then
 			Tween(box, { BackgroundTransparency = 0.9 }, 0.15)
 			Tween(boxStroke, { Transparency = 0.68 }, 0.15)
@@ -7226,7 +7226,7 @@ function Tab:AddCheckbox(opts)
 		Get = function() return state end,
 		SetLocked = function(_, value)
 			locked = value == true
-			card.BackgroundTransparency = locked and 0.98 or 0.96
+			card.BackgroundTransparency = locked and 0.98 or 0.94
 		end,
 		OnChanged = function(_, fn) return signal.Connect(fn) end,
 		Destroy = function() signal.Clear(); card:Destroy() end,
@@ -7972,7 +7972,7 @@ function Tab:AddDropdown(opts)
 	end)
 
 	card.MouseEnter:Connect(function() Tween(card, { BackgroundTransparency = 0.93 }, 0.15) end)
-	card.MouseLeave:Connect(function() Tween(card, { BackgroundTransparency = 0.96 }, 0.15) end)
+	card.MouseLeave:Connect(function() Tween(card, { BackgroundTransparency = 0.94 }, 0.15) end)
 
 	return RegisterFlag(opts, {
 		Instance = card,
@@ -8650,7 +8650,7 @@ function Tab:AddColorPicker(opts)
 	end)
 
 	card.MouseEnter:Connect(function() Tween(card, { BackgroundTransparency = 0.93 }, 0.15) end)
-	card.MouseLeave:Connect(function() Tween(card, { BackgroundTransparency = 0.96 }, 0.15) end)
+	card.MouseLeave:Connect(function() Tween(card, { BackgroundTransparency = 0.94 }, 0.15) end)
 
 	return RegisterFlag(opts, {
 		Instance = card,
@@ -8771,7 +8771,7 @@ function Tab:AddKeybind(opts)
 	end))
 
 	card.MouseEnter:Connect(function() Tween(card, { BackgroundTransparency = 0.93 }, 0.15) end)
-	card.MouseLeave:Connect(function() Tween(card, { BackgroundTransparency = 0.96 }, 0.15) end)
+	card.MouseLeave:Connect(function() Tween(card, { BackgroundTransparency = 0.94 }, 0.15) end)
 
 	return RegisterFlag(opts, {
 		Instance = card,
@@ -9671,6 +9671,10 @@ function Tab:AddCardGrid(opts)
 	statusIcon.Visible = false
 	statusIcon.ZIndex = Z.Content + 3
 	statusIcon.Parent = statusHolder
+	local loadingSpin
+	self._janitor:Add(statusIcon.Destroying:Connect(function()
+		if loadingSpin then loadingSpin:Cancel(); loadingSpin = nil end
+	end))
 
 	local statusLabel = Instance.new("TextLabel")
 	statusLabel.BackgroundTransparency = 1
@@ -10138,12 +10142,22 @@ function Tab:AddCardGrid(opts)
 
 	local function setStatus(msg, kind)
 		local visible = msg ~= nil and msg ~= ""
+		if loadingSpin then loadingSpin:Cancel(); loadingSpin = nil end
+		statusIcon.Rotation = 0
 		statusLabel.Text = msg or ""
 		statusHolder.Visible = visible
 		local iconName = visible and STATUS_ICONS[kind]
 		statusIcon.Visible = iconName ~= nil
 		if iconName then
 			statusIcon.Image = ResolveIcon(iconName)
+		end
+		if visible and kind == "loading" then
+			loadingSpin = TweenService:Create(
+				statusIcon,
+				TweenInfo.new(0.9, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1, false),
+				{Rotation = 360}
+			)
+			loadingSpin:Play()
 		end
 	end
 
