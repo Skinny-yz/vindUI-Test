@@ -8,4 +8,6 @@ The New Elements tab and its nine dedicated components have been removed from th
 
 Optional customizable startup intro: see INTRO.md. Call VindUI:ShowIntro(options):Wait() before creating the window, or leave it out entirely.
 
-Complete live themes: see THEMES.md. Run npm run test:ui for the checked UI regressions. Module sources and generated bundles are synchronized.
+Set `ShowFullscreenButton = false` in `CreateWindow` to hide the fullscreen control. The minimize and search controls shift into the freed positions.
+
+Complete live themes and the selected-tab accent: see THEMES.md. Module sources and generated bundles are synchronized.

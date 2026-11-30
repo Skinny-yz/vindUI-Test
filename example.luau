@@ -60,6 +60,7 @@ local Window = VindUI:CreateWindow({
 	MinSize = Vector2.new(500, 360),
 	Draggable = true,
 	Resizable = true,
+	ShowFullscreenButton = false,
 	UseBlur = true,
 	DefaultTab = "Components",
 	TabWidth = 145,
@@ -1239,10 +1240,6 @@ Panels:AddButton({Text = "Open custom panel", Callback = function()
         PreviewPanel.Tab:AddButton({Text = "Back", Callback = function() PreviewPanel:Close() end})
     end
     PreviewPanel:Open()
-end})
-local CreditsCreated = false
-Panels:AddButton({Text = "Create credits panel", Callback = function()
-    if not CreditsCreated then Window:AddDefaultCreditsPanel(); CreditsCreated = true end
 end})
 Panels:AddButton({Text = "Interface preferences", Callback = function()
     Window:AddUIPreferences()

@@ -585,12 +585,12 @@ end
 local Fonts = LoadFonts()
 
 NullUI.Theme = {
-	Background     = Color3.fromRGB(16, 16, 16),
-	Surface        = Color3.fromRGB(24, 24, 24),
-	Text           = Color3.fromRGB(240, 240, 240),
-	TextDim        = Color3.fromRGB(150, 150, 155),
-	Accent         = Color3.fromRGB(255, 255, 255),
-	Danger         = Color3.fromRGB(205, 205, 210),
+	Background     = Color3.fromRGB(20, 22, 27),
+	Surface        = Color3.fromRGB(29, 32, 39),
+	Text           = Color3.fromRGB(234, 237, 244),
+	TextDim        = Color3.fromRGB(153, 161, 177),
+	Accent         = Color3.fromRGB(168, 183, 255),
+	Danger         = Color3.fromRGB(225, 125, 143),
 
 	Font           = Fonts.SemiBold,
 	FontRegular    = Fonts.Regular,
@@ -607,20 +607,20 @@ NullUI.Theme = {
 local ThemeBindings = setmetatable({}, {__mode = "k"})
 local ThemeTweens = setmetatable({}, {__mode = "k"})
 local ThemePresets = {
- Dark = {{16,16,16},{24,24,24},{240,240,240},{150,150,155},{255,255,255}},
- Light = {{235,237,241},{215,220,228},{24,28,36},{80,89,104},{45,99,210}},
- Midnight = {{13,18,32},{24,33,53},{232,239,255},{146,166,198},{111,159,255}},
- Forest = {{15,26,22},{26,43,35},{232,246,237},{150,179,162},{108,209,153}},
+ Dark = {{20,22,27},{29,32,39},{234,237,244},{153,161,177},{168,183,255}},
+ Light = {{243,245,249},{230,234,241},{39,47,62},{113,124,145},{105,128,220}},
+ Midnight = {{18,26,40},{29,40,59},{232,238,249},{151,169,198},{151,181,255}},
+ Forest = {{22,34,29},{34,49,41},{232,241,235},{157,179,164},{145,207,168}},
 }
 local BaseThemeTokens = {"Background", "Surface", "Text", "TextDim", "Accent"}
 local function CompletePalette(base)
  local light = base.Background.R*.2126 + base.Background.G*.7152 + base.Background.B*.0722 > .5
  local accentLight = base.Accent.R*.2126 + base.Accent.G*.7152 + base.Accent.B*.0722 > .55
  local result = table.clone(base)
- result.Border = base.TextDim
- result.Card = base.Text
+ result.Border = base.TextDim:Lerp(base.Surface, .52)
+ result.Card = base.Surface:Lerp(base.Text, light and .075 or .045)
  result.ToggleOn = base.Accent
- result.ToggleOff = base.Surface:Lerp(base.TextDim, .22)
+ result.ToggleOff = base.Surface:Lerp(base.TextDim, .18)
  result.ToggleKnob = base.Text
  result.OnAccent = accentLight and Color3.fromRGB(18,22,28) or Color3.fromRGB(250,251,255)
  result.ToggleKnobOn = result.OnAccent
@@ -2656,7 +2656,10 @@ function NullUI:CreateWindow(opts)
 
 	local searchBtn = addControl("search",   "SearchButton",     1)
 	local minBtn    = addControl("minus",    "MinimizeButton",   2)
-	local fullBtn   = addControl("maximize", "FullscreenButton", 3)
+	local fullBtn
+	if opts.ShowFullscreenButton ~= false then
+		fullBtn = addControl("maximize", "FullscreenButton", 3)
+	end
 	local closeBtn  = addControl("x",        "CloseButton",      4)
 
 	local titleStartX  = margin + 5
@@ -2881,7 +2884,9 @@ function NullUI:CreateWindow(opts)
 	end))
 
 	jan:Add(minBtn.MouseButton1Click:Connect(function() self:Toggle() end))
-	jan:Add(fullBtn.MouseButton1Click:Connect(function() self:ToggleFullscreen() end))
+	if fullBtn then
+		jan:Add(fullBtn.MouseButton1Click:Connect(function() self:ToggleFullscreen() end))
+	end
 	jan:Add(searchBtn.MouseButton1Click:Connect(function() self:_OpenSearch() end))
 
 	jan:Add(UserInputService.InputBegan:Connect(function(input, gameProcessed)
@@ -3358,223 +3363,6 @@ function Window:AddPanelTab(opts)
 	}
 end
 
-function Window:AddDefaultCreditsPanel()
-	local jan = self._janitor
-	local dockBtn
-	local panel = self:AddPanelTab({
-		Name = "Credits",
-		Icon = "Lucide:heart-handshake",
-		OnToggle = function(isOpen)
-			if dockBtn then dockBtn:SetActive(isOpen) end
-		end,
-	})
-
-	local CREDITS = {
-		{ Name = "Skinny",   Role = "~90% of the UI, and organization of the Touchline script and its functions", Color = Color3.fromRGB(120, 150, 255) },
-		{ Name = "Shezz",    Role = "Sub-tabs, and suggestions for the UI and script", Color = Color3.fromRGB(110, 210, 170) },
-		{ Name = "NoSkills", Role = "Suggestions for the UI, and developer of Touchline script functions", Color = Color3.fromRGB(190, 150, 255) },
-		{ Name = "Luxy_00",  Role = "Mobile UI tester, and developer of Touchline script functions", Color = Color3.fromRGB(255, 190, 110) },
-		{ Name = "Elusive",  Role = "Suggestions for the UI, and main contributor to getting it launched fast", Color = Color3.fromRGB(255, 140, 170) },
-	}
-
-	local HEADER_H = 38
-
-	local header = Instance.new("Frame")
-	header.BackgroundTransparency = 1
-	header.Size = UDim2.new(1, 0, 0, HEADER_H)
-	header.ZIndex = Z.Content + 1
-	header.Parent = panel.Instance
-
-	local headerPad = Instance.new("UIPadding")
-	headerPad.PaddingLeft = UDim.new(0, 14)
-	headerPad.PaddingRight = UDim.new(0, 8)
-	headerPad.Parent = header
-
-	local titleRow = Instance.new("Frame")
-	titleRow.BackgroundTransparency = 1
-	titleRow.Size = UDim2.new(1, -40, 1, 0)
-	titleRow.ZIndex = Z.Content + 2
-	titleRow.Parent = header
-
-	local titleLayout = Instance.new("UIListLayout")
-	titleLayout.FillDirection = Enum.FillDirection.Horizontal
-	titleLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-	titleLayout.Padding = UDim.new(0, 7)
-	titleLayout.Parent = titleRow
-
-	local titleIcon = Instance.new("ImageLabel")
-	titleIcon.BackgroundTransparency = 1
-	titleIcon.Image = ResolveIcon("heart-handshake")
-	BindTheme(titleIcon, "ImageColor3", "Text")
-	titleIcon.Size = UDim2.fromOffset(14, 14)
-	titleIcon.LayoutOrder = 1
-	titleIcon.ZIndex = Z.Content + 3
-	titleIcon.Parent = titleRow
-
-	local titleLabel = Instance.new("TextLabel")
-	titleLabel.BackgroundTransparency = 1
-	titleLabel.FontFace = NullUI.Theme.Font
-	titleLabel.Text = "Credits"
-	BindTheme(titleLabel, "TextColor3", "Text")
-	titleLabel.TextSize = 14
-	titleLabel.TextXAlignment = Enum.TextXAlignment.Left
-	titleLabel.AutomaticSize = Enum.AutomaticSize.X
-	titleLabel.Size = UDim2.fromOffset(0, 14)
-	titleLabel.LayoutOrder = 2
-	titleLabel.ZIndex = Z.Content + 3
-	titleLabel.Parent = titleRow
-
-	local closeBtn = Instance.new("TextButton")
-	closeBtn.Text = ""
-	closeBtn.AutoButtonColor = false
-	BindTheme(closeBtn, "BackgroundColor3", "Card")
-	closeBtn.BackgroundTransparency = 1
-	closeBtn.BorderSizePixel = 0
-	closeBtn.AnchorPoint = Vector2.new(1, 0.5)
-	closeBtn.Position = UDim2.new(1, 0, 0.5, 0)
-	closeBtn.Size = UDim2.fromOffset(26, 26)
-	closeBtn.ZIndex = Z.Content + 2
-	closeBtn.Parent = header
-
-	local closeIcon = Instance.new("ImageLabel")
-	closeIcon.BackgroundTransparency = 1
-	closeIcon.Image = ResolveIcon("x")
-	BindTheme(closeIcon, "ImageColor3", "TextDim")
-	closeIcon.Size = UDim2.fromOffset(13, 13)
-	closeIcon.AnchorPoint = Vector2.new(0.5, 0.5)
-	closeIcon.Position = UDim2.fromScale(0.5, 0.5)
-	closeIcon.ZIndex = Z.Content + 3
-	closeIcon.Parent = closeBtn
-
-	closeBtn.MouseEnter:Connect(function() BindTheme(closeIcon, "ImageColor3", "Text") end)
-	closeBtn.MouseLeave:Connect(function() BindTheme(closeIcon, "ImageColor3", "TextDim") end)
-	closeBtn.MouseButton1Click:Connect(function() panel.Close() end)
-
-	local divider = Instance.new("Frame")
-	BindTheme(divider, "BackgroundColor3", "Card")
-	divider.BackgroundTransparency = 0.94
-	divider.BorderSizePixel = 0
-	divider.Position = UDim2.fromOffset(0, HEADER_H)
-	divider.Size = UDim2.new(1, 0, 0, 1)
-	divider.ZIndex = Z.Content + 1
-	divider.Parent = panel.Instance
-
-	local scroll = Instance.new("ScrollingFrame")
-	scroll.BackgroundTransparency = 1
-	scroll.BorderSizePixel = 0
-	scroll.Position = UDim2.fromOffset(0, HEADER_H + 1)
-	scroll.Size = UDim2.new(1, 0, 1, -(HEADER_H + 1))
-	scroll.ScrollingDirection = Enum.ScrollingDirection.Y
-	scroll.ScrollBarThickness = 0
-	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
-	scroll.ZIndex = Z.Content + 1
-	scroll.Parent = panel.Instance
-
-	local scrollPad = Instance.new("UIPadding")
-	scrollPad.PaddingTop = UDim.new(0, 12)
-	scrollPad.PaddingBottom = UDim.new(0, 12)
-	scrollPad.PaddingLeft = UDim.new(0, 14)
-	scrollPad.PaddingRight = UDim.new(0, 14)
-	scrollPad.Parent = scroll
-
-	local listLayout = Instance.new("UIListLayout")
-	listLayout.Padding = UDim.new(0, 8)
-	listLayout.SortOrder = Enum.SortOrder.LayoutOrder
-	listLayout.Parent = scroll
-
-	AddScrollbar(scroll)
-	AddContentScrollThumb(scroll, listLayout, panel.Instance, jan)
-
-	for i, credit in ipairs(CREDITS) do
-		local row = Instance.new("Frame")
-		row.Name = credit.Name
-		BindTheme(row, "BackgroundColor3", "Card")
-		row.BackgroundTransparency = 0.96
-		row.BorderSizePixel = 0
-		row.LayoutOrder = i
-		row.Size = UDim2.new(1, 0, 0, 60)
-		row.ZIndex = Z.Content + 2
-		row.Parent = scroll
-
-		local rowCorner = Instance.new("UICorner")
-		rowCorner.CornerRadius = UDim.new(0, 10)
-		rowCorner.Parent = row
-
-		local rowStroke = Instance.new("UIStroke")
-		BindTheme(rowStroke, "Color", "Border")
-		rowStroke.Transparency = 0.94
-		rowStroke.Thickness = 1
-		rowStroke.Parent = row
-
-		row.MouseEnter:Connect(function() row.BackgroundTransparency = 0.92 end)
-		row.MouseLeave:Connect(function() row.BackgroundTransparency = 0.96 end)
-
-		local avatar = Instance.new("Frame")
-		avatar.AnchorPoint = Vector2.new(0, 0.5)
-		avatar.Position = UDim2.new(0, 12, 0.5, 0)
-		avatar.Size = UDim2.fromOffset(38, 38)
-		avatar.BackgroundColor3 = credit.Color
-		avatar.BackgroundTransparency = 0.82
-		avatar.BorderSizePixel = 0
-		avatar.ZIndex = Z.Content + 2
-		avatar.Parent = row
-
-		local avCorner = Instance.new("UICorner")
-		avCorner.CornerRadius = UDim.new(1, 0)
-		avCorner.Parent = avatar
-
-		local avStroke = Instance.new("UIStroke")
-		avStroke.Color = credit.Color
-		avStroke.Transparency = 0.55
-		avStroke.Thickness = 1
-		avStroke.Parent = avatar
-
-		local avIcon = Instance.new("ImageLabel")
-		avIcon.BackgroundTransparency = 1
-		avIcon.Image = ResolveIcon("user-round")
-		avIcon.ImageColor3 = credit.Color
-		avIcon.Size = UDim2.fromOffset(17, 17)
-		avIcon.AnchorPoint = Vector2.new(0.5, 0.5)
-		avIcon.Position = UDim2.fromScale(0.5, 0.5)
-		avIcon.ZIndex = Z.Content + 3
-		avIcon.Parent = avatar
-
-		local nameLabel = Instance.new("TextLabel")
-		nameLabel.BackgroundTransparency = 1
-		nameLabel.FontFace = NullUI.Theme.Font
-		nameLabel.Text = credit.Name
-		BindTheme(nameLabel, "TextColor3", "Text")
-		nameLabel.TextSize = 13.5
-		nameLabel.TextXAlignment = Enum.TextXAlignment.Left
-		nameLabel.Position = UDim2.fromOffset(62, 8)
-		nameLabel.Size = UDim2.new(1, -74, 0, 16)
-		nameLabel.ZIndex = Z.Content + 2
-		nameLabel.Parent = row
-
-		local roleLabel = Instance.new("TextLabel")
-		roleLabel.BackgroundTransparency = 1
-		roleLabel.FontFace = NullUI.Theme.FontRegular
-		roleLabel.Text = credit.Role
-		BindTheme(roleLabel, "TextColor3", "TextDim")
-		roleLabel.TextSize = 11.5
-		roleLabel.TextWrapped = true
-		roleLabel.TextXAlignment = Enum.TextXAlignment.Left
-		roleLabel.TextYAlignment = Enum.TextYAlignment.Top
-		roleLabel.Position = UDim2.fromOffset(62, 25)
-		roleLabel.Size = UDim2.new(1, -74, 0, 28)
-		roleLabel.ZIndex = Z.Content + 2
-		roleLabel.Parent = row
-	end
-
-	dockBtn = self:AddDockButton({
-		Icon = "Lucide:heart-handshake",
-		Callback = function() panel.Toggle() end,
-	})
-
-	return panel
-end
-
 local TRANSITION_EXIT  = 0.28
 local TRANSITION_GAP   = 0.06
 local TRANSITION_ENTER = 0.46
@@ -3601,6 +3389,19 @@ function Window:AddTab(nameOrOpts)
 		tabButton.Parent = self._tabBar
 	end
 	Corner(tabButton, 10)
+
+	local selectionAccent = Instance.new("Frame")
+	selectionAccent.Name = "SelectionAccent"
+	selectionAccent.AnchorPoint = Vector2.new(0, 0.5)
+	selectionAccent.Position = UDim2.new(0, 3, 0.5, 0)
+	selectionAccent.Size = UDim2.fromOffset(3, 16)
+	BindTheme(selectionAccent, "BackgroundColor3", "Accent")
+	selectionAccent.BackgroundTransparency = 1
+	selectionAccent.BorderSizePixel = 0
+	selectionAccent.Visible = false
+	selectionAccent.ZIndex = Z.Content + 2
+	selectionAccent.Parent = tabButton
+	Corner(selectionAccent, 3)
 
 	local isPrivate = opts.Password ~= nil and opts.Password ~= ""
 	local remembered = isPrivate and IsPrivateTabRemembered(name)
@@ -3739,6 +3540,7 @@ function Window:AddTab(nameOrOpts)
 		_page     = page,
 		_group    = pageGroup,
 		_button   = tabButton,
+		_selectionAccent = selectionAccent,
 		_icon     = iconLabel,
 		_label    = textLabel,
 		_window   = self,
@@ -3805,6 +3607,10 @@ function Window:AddTab(nameOrOpts)
 			Tween(t._label, { TextColor3 = isSelected and ThemeValue("Text") or ThemeValue("TextDim") }, 0.22)
 			if t._icon then
 				Tween(t._icon, { ImageColor3 = isSelected and ThemeValue("Text") or ThemeValue("TextDim") }, 0.22)
+			end
+			if t._selectionAccent then
+				t._selectionAccent.Visible = isSelected and not t.Hidden
+				Tween(t._selectionAccent, { BackgroundTransparency = isSelected and 0 or 1 }, 0.2)
 			end
 			if not isSelected then
 				Tween(t._button, { BackgroundTransparency = 1 }, 0.15)
