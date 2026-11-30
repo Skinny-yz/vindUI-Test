@@ -9,8 +9,8 @@ getgenv().CONFIG = {
     Intro = {
         Enabled = true,
         Title = "Vind UI Reborn",
-        Eyebrow = "WELCOME BACK",
-        Subtitle = "Your workspace is almost ready.",
+		Eyebrow = "WELCOME",
+        Subtitle = "Controls, layouts and a few things to try.",
         Logo = "Lucide:sparkles",
         -- Colors and fonts inherit the UI theme.
         UseBlur = true,
@@ -52,7 +52,7 @@ local Tabs = {}
 
 local Window = VindUI:CreateWindow({
 	Title = "Vind Ui Reborn",
-	Subtitle = "Interactive Showcase · v" .. tostring(VindUI.Version),
+	Subtitle = "UI tour · v" .. tostring(VindUI.Version),
 	Icon = "Lucide:sparkles",
 	Size = UDim2.fromOffset(640, 455),
 	MinSize = Vector2.new(500, 360),
@@ -67,7 +67,7 @@ local Window = VindUI:CreateWindow({
 
 VindUI:Notify({
 	Title = "Vind Ui Reborn",
-	Text = "Showcase loaded. Use the search button to find any element.",
+	Text = "Ready. Use search to find a control.",
 	Type = "success",
 	Duration = 4,
 })
@@ -153,8 +153,8 @@ if integrations.Assistant then
 			OnToggle = onToggle,
 			OnClear = function() Assistant:Reset() end,
 			OnSend = function(panel, text)
-				if getgenv().CONFIG.OpenRouterApiKey == "" then
-					panel:AddMessage("assistant", "Add your API key to getgenv().CONFIG.OpenRouterApiKey to enable the assistant.")
+		if getgenv().CONFIG.OpenRouterApiKey == "" then
+					panel:AddMessage("assistant", "Add your OpenRouter key in the setup at the top of the example to start chatting.")
 					return
 				end
 				Assistant:Ask(panel, text)
@@ -205,8 +205,8 @@ local function slider(tab, text, flag, default, max)
 end
 
 local Overview = Tabs.Home:AddSubTab({Name = "Overview", Icon = "Lucide:layout-dashboard"})
-Overview:AddParagraph({Title = "Your workspace, your way", Icon = "Lucide:sparkles",
-    Text = "A compact tour of Vind UI. Explore controls, nested tabs and adaptive sections. Use Ctrl+K to find a control."})
+Overview:AddParagraph({Title = "A quick look around", Icon = "Lucide:sparkles",
+    Text = "Try a few controls, open a nested tab, or press Ctrl+K to search."})
 local Quick = section(Overview, "Quick actions", "zap")
 Quick:AddButton({Text = "Preview notification", Icon = "Lucide:bell", Callback = function() notify("Hello!", "Notifications stay inside the screen.") end})
 Quick:AddButton({Text = "Customize appearance", Icon = "Lucide:palette", Callback = function() Window:SelectTab("Appearance") end})
@@ -278,7 +278,7 @@ local Details = Tabs.Home:AddSubTab({ Name = "Details And Info", Icon = "Lucide:
 
 local function greeting()
 	local hour = tonumber(os.date("%H"))
-	if hour < 5 then return "Burning the midnight oil, huh?" end
+	if hour < 5 then return "Hey, still up?" end
 	if hour < 12 then return "Good morning." end
 	if hour < 18 then return "Good afternoon." end
 	return "Good evening."
@@ -301,24 +301,25 @@ local systemGrid = Details:AddSystemInfoGrid({
 	Description = "Live session and client info",
 })
 
--- Heartbeats this device to the same backend used by the cloud configs/
--- chat panels above, when their integration is enabled.
--- Shows how many devices are currently running this script.
-local activeUsersGrid = Details:AddActiveUsersGrid({
-	Service     = Cloud and getgenv().CONFIG.CloudBaseUrl ~= "" and Cloud or nil,
-	Description = "Live users — configure CloudBaseUrl to enable",
-	Interval    = 30,
-})
+-- Cloud activity cards only appear when a Cloud URL is set.
+if getgenv().CONFIG.CloudBaseUrl ~= "" then
+	local activeUsersGrid = Details:AddActiveUsersGrid({
+		Service     = getCloudService(),
+		Title       = "People online",
+		Description = "Players using this UI right now",
+		Interval    = 30,
+	})
+end
 
-local ScriptChangelog = Tabs.Home:AddSubTab({ Name = "Script Changelog", Icon = "Lucide:file-text" })
+local ScriptChangelog = Tabs.Home:AddSubTab({ Name = "What's new", Icon = "Lucide:file-text" })
 ScriptChangelog:AddChangelogEntry({
 	Version = "Vind Ui Reborn 2.7.7",
 	Date    = "Showcase release",
 	Changes = {
-		{ Type = "Added",   Text = "Complete public usage example" },
-		{ Type = "Added",   Text = "Spotify, assistant, cloud and global chat panels" },
-		{ Type = "Changed", Text = "Showcase reorganized around real workflows" },
-		{ Type = "Fixed",   Text = "All public credentials replaced with safe placeholders" },
+		{ Type = "Added",   Text = "More controls to try in the example" },
+		{ Type = "Added",   Text = "Spotify, assistant, cloud and chat panels" },
+		{ Type = "Changed", Text = "Settings are easier to browse" },
+		{ Type = "Fixed",   Text = "Small layout and interaction issues" },
 	},
 })
 
@@ -332,14 +333,15 @@ ScriptChangelog:AddChangelogEntry({
 	},
 })
 
--- Same anonymous backend as the Active Users grid above (Cloud) -- ranks
--- devices by lifetime total_seconds heartbeated, no avatar/username/UserId
--- involved anywhere. Replaces the old UI Changelog sub-tab.
-local Leaderboard = Tabs.Home:AddSubTab({ Name = "Leaderboard", Icon = "Lucide:trophy" })
-local leaderboard = Leaderboard:AddLeaderboard({
-	Service     = Cloud and getgenv().CONFIG.CloudBaseUrl ~= "" and Cloud or nil,
-	Description = "Community activity — configure CloudBaseUrl to enable",
-})
+-- This optional board shows which installs have spent the most time online.
+if getgenv().CONFIG.CloudBaseUrl ~= "" then
+	local Leaderboard = Tabs.Home:AddSubTab({ Name = "Leaderboard", Icon = "Lucide:trophy" })
+	Leaderboard:AddLeaderboard({
+		Service     = getCloudService(),
+		Title       = "Most active",
+		Description = "Installs with the most time online",
+	})
+end
 
 -- ==================== GENERAL ====================
 
@@ -347,10 +349,9 @@ Tabs.General = Catalog:AddTab({ Name = "API & Actions", Icon = "Lucide:house" })
 
 local Welcome = Tabs.General:AddSubTab({ Name = "Welcome", Icon = "Lucide:info" })
 Welcome:AddParagraph({
-	Title = "Built like a real script",
+	Title = "Welcome",
 	Icon  = "Lucide:sparkles",
-	Text  = "This showcase demonstrates every public Vind Ui Reborn component in a polished, usable layout.\n\n"
-		.. "Use the sub-tabs above to navigate, or press Ctrl+K to search every labeled control.",
+	Text  = "Take a look around and try the controls. Press Ctrl+K any time to find one quickly.",
 })
 
 local Profile = Tabs.General:AddSubTab({ Name = "Profile", Icon = "Material:person" })
@@ -1138,9 +1139,8 @@ Tabs.About = Catalog:AddTab({ Name = "Notifications", Icon = "Phosphor:info" })
 Tabs.About:AddParagraph({
 	Title = "Vind UI Reborn v" .. tostring(VindUI.Version) .. "",
 	Icon  = "SF:info.circle",
-	Text  = "A UI library for Roblox.\n\n"
-		.. "Icon packs: Lucide (default), Material, Phosphor, Phosphor-Filled, SF Symbols.\n\n"
-		.. "Drag the little handle in the bottom-right corner of the window to resize it.",
+	Text  = "A small toolkit for building Roblox interfaces. Pick a tab, try a control, and make it your own.\n\n"
+		.. "Available icons: Lucide, Material, Phosphor and SF Symbols. Drag the bottom-right corner to resize the window.",
 })
 Tabs.About:AddDivider()
 

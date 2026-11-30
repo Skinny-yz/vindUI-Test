@@ -1043,7 +1043,7 @@ function Window:AddSpotifyPanel(opts)
 		end
 		local bridgeUrl = tostring(opts.BridgeUrl or ""):gsub("^%s+", ""):gsub("%s+$", "")
 		if not bridgeUrl:match("^wss?://") then
-			setStatus("Spotify bridge is not configured by the script owner", Color3.fromRGB(255, 105, 105))
+			setStatus("Spotify isn't connected yet. Add a bridge URL in the example setup.", Color3.fromRGB(255, 105, 105))
 			return
 		end
 		local url = bridgeUrl
@@ -1192,7 +1192,7 @@ function Window:AddSpotifyPanel(opts)
 	panel.Send = send
 	panel.SetState = applyState
 	if opts.BridgeUrl == nil or opts.BridgeUrl == "" then
-		setStatus("Spotify bridge is not configured by the script owner", Color3.fromRGB(255, 190, 90))
+			setStatus("Spotify isn't connected yet. Add a bridge URL in the example setup.", Color3.fromRGB(255, 190, 90))
 	else
 		setStatus("Tap Connect, then open the copied browser link", Color3.fromRGB(125, 130, 128))
 	end

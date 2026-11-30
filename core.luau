@@ -6479,15 +6479,15 @@ function Tab:AddActiveUsersGrid(opts)
 	local interval = opts.Interval or 30
 
 	local grid = self:AddInfoGrid({
-		Title       = opts.Title or "Active Users",
+		Title       = opts.Title or "People online",
 		Description = opts.Description,
 		Color       = opts.Color,
 		Columns     = 1,
-		Items = { { Label = "Active Now", Value = "--" } },
+		Items = { { Label = "Online now", Value = "--" } },
 	})
 
 	if not service then
-		grid:SetValue("Active Now", "No Service configured")
+		grid:SetValue("Online now", "Connect Cloud to see live activity.")
 		return grid
 	end
 
@@ -6499,7 +6499,7 @@ function Tab:AddActiveUsersGrid(opts)
 			service:Heartbeat()
 			local count, err = service:GetActiveCount()
 			if alive and grid.Instance.Parent then
-				grid:SetValue("Active Now", count and tostring(count) or ("Error: " .. tostring(err)))
+				grid:SetValue("Online now", count and tostring(count) or ("Could not load activity"))
 			end
 			task.wait(interval)
 		end

@@ -177,7 +177,7 @@ function Window:AddCloudPanel(opts)
 
 				local function publishLocalConfig()
 					if not service then
-						NullUI:Notify({ Title = "Cloud", Text = "No cloud service configured.", Type = "warning", Duration = 3 })
+						NullUI:Notify({ Title = "Cloud", Text = "Cloud isn't connected yet. Add a Cloud URL to publish configs.", Type = "warning", Duration = 3 })
 						return
 					end
 					local saved, savedErr = NullUI:GetSavedConfig(cfg.Name)
@@ -225,7 +225,7 @@ function Window:AddCloudPanel(opts)
 
 	local function publishFlow()
 		if not service then
-			NullUI:Notify({ Title = "Cloud", Text = "No cloud service configured.", Type = "warning", Duration = 3 })
+			NullUI:Notify({ Title = "Cloud", Text = "Cloud isn't connected yet. Add a Cloud URL to publish configs.", Type = "warning", Duration = 3 })
 			return
 		end
 		NullUI:Modal({
@@ -289,7 +289,7 @@ function Window:AddCloudPanel(opts)
 		OuterPadding = 12,
 		CardPadding = 8,
 		ShowScrollbar = true,
-		EmptyText = service and "You haven't published anything yet." or "No cloud service configured.",
+		EmptyText = service and "You haven't published anything yet." or "Connect Cloud to browse public configs.",
 		ErrorText = "Couldn't load your configs.",
 		Fetch = function()
 			if not service then
@@ -361,7 +361,7 @@ function Window:AddCloudPanel(opts)
 		EmptyText = "No public configs match your search.",
 		ErrorText = "Couldn't reach the cloud service.",
 		Fetch = function(state)
-			if not service then return nil, "No cloud service configured." end
+			if not service then return nil, "Cloud isn't connected yet. Add a Cloud URL to browse public configs." end
 			local items, err = service:List({
 				Query = state.Query,
 				Sort = SORT_MAP[state.Sort] or "top",

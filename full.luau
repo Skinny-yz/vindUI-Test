@@ -6481,15 +6481,15 @@ function Tab:AddActiveUsersGrid(opts)
 	local interval = opts.Interval or 30
 
 	local grid = self:AddInfoGrid({
-		Title       = opts.Title or "Active Users",
+		Title       = opts.Title or "People online",
 		Description = opts.Description,
 		Color       = opts.Color,
 		Columns     = 1,
-		Items = { { Label = "Active Now", Value = "--" } },
+		Items = { { Label = "Online now", Value = "--" } },
 	})
 
 	if not service then
-		grid:SetValue("Active Now", "No Service configured")
+		grid:SetValue("Online now", "Connect Cloud to see live activity.")
 		return grid
 	end
 
@@ -6501,7 +6501,7 @@ function Tab:AddActiveUsersGrid(opts)
 			service:Heartbeat()
 			local count, err = service:GetActiveCount()
 			if alive and grid.Instance.Parent then
-				grid:SetValue("Active Now", count and tostring(count) or ("Error: " .. tostring(err)))
+				grid:SetValue("Online now", count and tostring(count) or ("Could not load activity"))
 			end
 			task.wait(interval)
 		end
@@ -12371,7 +12371,7 @@ function Window:AddSpotifyPanel(opts)
 		end
 		local bridgeUrl = tostring(opts.BridgeUrl or ""):gsub("^%s+", ""):gsub("%s+$", "")
 		if not bridgeUrl:match("^wss?://") then
-			setStatus("Spotify bridge is not configured by the script owner", Color3.fromRGB(255, 105, 105))
+			setStatus("Spotify isn't connected yet. Add a bridge URL in the example setup.", Color3.fromRGB(255, 105, 105))
 			return
 		end
 		local url = bridgeUrl
@@ -12520,7 +12520,7 @@ function Window:AddSpotifyPanel(opts)
 	panel.Send = send
 	panel.SetState = applyState
 	if opts.BridgeUrl == nil or opts.BridgeUrl == "" then
-		setStatus("Spotify bridge is not configured by the script owner", Color3.fromRGB(255, 190, 90))
+			setStatus("Spotify isn't connected yet. Add a bridge URL in the example setup.", Color3.fromRGB(255, 190, 90))
 	else
 		setStatus("Tap Connect, then open the copied browser link", Color3.fromRGB(125, 130, 128))
 	end
@@ -13964,7 +13964,7 @@ function Window:AddCloudPanel(opts)
 
 				local function publishLocalConfig()
 					if not service then
-						NullUI:Notify({ Title = "Cloud", Text = "No cloud service configured.", Type = "warning", Duration = 3 })
+						NullUI:Notify({ Title = "Cloud", Text = "Cloud isn't connected yet. Add a Cloud URL to publish configs.", Type = "warning", Duration = 3 })
 						return
 					end
 					local saved, savedErr = NullUI:GetSavedConfig(cfg.Name)
@@ -14012,7 +14012,7 @@ function Window:AddCloudPanel(opts)
 
 	local function publishFlow()
 		if not service then
-			NullUI:Notify({ Title = "Cloud", Text = "No cloud service configured.", Type = "warning", Duration = 3 })
+			NullUI:Notify({ Title = "Cloud", Text = "Cloud isn't connected yet. Add a Cloud URL to publish configs.", Type = "warning", Duration = 3 })
 			return
 		end
 		NullUI:Modal({
@@ -14076,7 +14076,7 @@ function Window:AddCloudPanel(opts)
 		OuterPadding = 12,
 		CardPadding = 8,
 		ShowScrollbar = true,
-		EmptyText = service and "You haven't published anything yet." or "No cloud service configured.",
+		EmptyText = service and "You haven't published anything yet." or "Connect Cloud to browse public configs.",
 		ErrorText = "Couldn't load your configs.",
 		Fetch = function()
 			if not service then
@@ -14148,7 +14148,7 @@ function Window:AddCloudPanel(opts)
 		EmptyText = "No public configs match your search.",
 		ErrorText = "Couldn't reach the cloud service.",
 		Fetch = function(state)
-			if not service then return nil, "No cloud service configured." end
+			if not service then return nil, "Cloud isn't connected yet. Add a Cloud URL to browse public configs." end
 			local items, err = service:List({
 				Query = state.Query,
 				Sort = SORT_MAP[state.Sort] or "top",
