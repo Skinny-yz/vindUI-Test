@@ -2772,6 +2772,17 @@ function NullUI:CreateWindow(opts)
 	tabIndicator.Parent = tabIndicatorLayer
 	Corner(tabIndicator, 10)
 
+	local tabIndicatorAccent = Instance.new("Frame")
+	tabIndicatorAccent.Name = "SelectionAccent"
+	tabIndicatorAccent.AnchorPoint = Vector2.new(0, 0.5)
+	tabIndicatorAccent.Position = UDim2.new(0, 3, 0.5, 0)
+	tabIndicatorAccent.Size = UDim2.fromOffset(3, 16)
+	BindTheme(tabIndicatorAccent, "BackgroundColor3", "Accent")
+	tabIndicatorAccent.BorderSizePixel = 0
+	tabIndicatorAccent.ZIndex = Z.Content + 2
+	tabIndicatorAccent.Parent = tabIndicator
+	Corner(tabIndicatorAccent, 2)
+
 	local divider = Instance.new("Frame")
 	divider.Name = "Divider"
 	BindTheme(divider, "BackgroundColor3", "Card")
@@ -2986,7 +2997,6 @@ function NullUI:CreateWindow(opts)
 		})
 	end
 
-	self:SetUserInfo(opts.UserInfo)
 	return self
 end
 
@@ -3010,9 +3020,7 @@ function Window:_RefreshFooter()
 		end
 		self._dock.Visible = hasButtons
 	end
-	local showProfile = not hasButtons and self._UserInfoOptions.Enabled ~= false
-	self._UserInfoFrame.Visible = showProfile
-	local reserve = (hasButtons and 44) or (showProfile and 50) or 0
+	local reserve = hasButtons and 44 or 0
 	local size = UDim2.new(0, self._TabWidth or 130, 1, -(58 + NullUI.Theme.Margin + reserve))
 	self._tabBar.Size = size
 	self._tabIndicatorLayer.Size = size
@@ -3025,84 +3033,10 @@ function Window:SetTabWidth(value)
  self._sidebarDivider.Position = UDim2.fromOffset(margin + self._TabWidth + 14, 58)
  self._content.Position = UDim2.fromOffset(contentX, 54)
  self._content.Size = UDim2.new(1, -contentX - margin + 4, 1, -(54 + margin))
- if self._UserInfoFrame then
-  self._UserInfoFrame.Position = UDim2.new(0, margin + 5, 1, -margin)
-  self._UserInfoFrame.Size = UDim2.fromOffset(self._TabWidth - 10, 40)
- end
  if self._dock then self._dock.Size = UDim2.new(0, self._TabWidth, 0, self._dock.Size.Y.Offset) end
  self:_RefreshFooter()
  for _, tab in ipairs(self._tabs) do if tab._updateTabHeight then tab._updateTabHeight() end end
  return self
-end
-
-function Window:SetUserInfo(options)
-	if self._destroyed then return end
-	self._UserInfoOptions = self._UserInfoOptions or {Enabled = true, Avatar = "player", NameMode = "display"}
-	for key, value in pairs(options or {}) do self._UserInfoOptions[key] = value end
-	local settings = self._UserInfoOptions
-	if not self._UserInfoFrame then
-		local frame = Instance.new("Frame")
-		frame.Name = "UserInfo"
-		BindTheme(frame, "BackgroundColor3", "Surface")
-		frame.BackgroundTransparency = 0.25
-		frame.BorderSizePixel = 0
-		frame.AnchorPoint = Vector2.new(0, 1)
-		frame.Position = UDim2.new(0, NullUI.Theme.Margin + 5, 1, -NullUI.Theme.Margin)
-		frame.Size = UDim2.fromOffset((self._TabWidth or 130) - 10, 40)
-		frame.ZIndex = Z.Content
-		frame.Parent = self._gui
-		Corner(frame, 11)
-		local frameStroke = Stroke(frame, NullUI.Theme.Border, 1, 0.78)
-		BindTheme(frameStroke, "Color", "Border")
-		local avatar = Instance.new("ImageLabel")
-		avatar.BackgroundTransparency = 1
-		avatar.Size = UDim2.fromOffset(28, 28)
-		avatar.Position = UDim2.fromOffset(6, 6)
-		avatar.ZIndex = Z.Content + 1
-		avatar.Parent = frame
-		Corner(avatar, 14)
-	  local avatarOutline = Stroke(avatar, NullUI.Theme.Accent, 1, 0.72)
-  avatarOutline.Name = "AvatarOutline"
-	  BindTheme(avatarOutline, "Color", "Accent")
-		local name = Instance.new("TextLabel")
-		name.BackgroundTransparency = 1
-		name.FontFace = NullUI.Theme.Font
-		BindTheme(name, "TextColor3", "Text")
-		name.TextSize = 11.5
-		name.TextXAlignment = Enum.TextXAlignment.Left
-		name.TextTruncate = Enum.TextTruncate.AtEnd
-		name.Position = UDim2.fromOffset(41, 5)
-		name.Size = UDim2.new(1, -47, 0, 15)
-		name.ZIndex = Z.Content + 1
-		name.Parent = frame
-		local username = name:Clone()
-		username.FontFace = NullUI.Theme.FontRegular
-		BindTheme(username, "TextColor3", "TextDim")
-		username.TextSize = 10
-		username.Position = UDim2.fromOffset(41, 20)
-		username.Size = UDim2.new(1, -47, 0, 12)
-		username.Parent = frame
-		self._UserInfoFrame, self._UserAvatar, self._UserName, self._UserHandle = frame, avatar, name, username
-	end
-	local anonymous = settings.NameMode == "anonymous"
-	self._UserName.Text = anonymous and "Anonymous" or (settings.NameMode == "username" and LocalPlayer.Name or LocalPlayer.DisplayName)
-	self._UserHandle.Text = anonymous and "" or ("@" .. LocalPlayer.Name)
-	self._UserHandle.Visible = not anonymous
-	self._UserName.Position = UDim2.fromOffset(41, anonymous and 12 or 5)
-	self._UserAvatarRevision = (self._UserAvatarRevision or 0) + 1
-	local revision = self._UserAvatarRevision
-	local image = tostring(settings.Avatar or "player")
-	if image == "player" then
-		self._UserAvatar.Image = ""
-		task.spawn(function()
-			local ok, url = pcall(function() return Players:GetUserThumbnailAsync(LocalPlayer.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size100x100) end)
-			if ok and not self._destroyed and self._UserAvatar.Parent and self._UserAvatarRevision == revision then self._UserAvatar.Image = url end
-		end)
-	else
-		self._UserAvatar.Image = image:match("^%d+$") and ("rbxassetid://" .. image) or image
-	end
-	self:_RefreshFooter()
-	return self
 end
 
 function Window:SetTitle(title, subtitle)
@@ -3371,8 +3305,7 @@ function Window:AddPanelTab(opts)
 	}
 end
 
-local TRANSITION_EXIT  = 0.20
-local TRANSITION_ENTER = 0.30
+local TRANSITION_ENTER = 0.26
 
 function Window:AddTab(nameOrOpts)
 	local opts = type(nameOrOpts) == "table" and nameOrOpts or { Name = nameOrOpts }
@@ -3396,19 +3329,6 @@ function Window:AddTab(nameOrOpts)
 		tabButton.Parent = self._tabBar
 	end
 	Corner(tabButton, 10)
-
-	local selectionAccent = Instance.new("Frame")
-	selectionAccent.Name = "SelectionAccent"
-	selectionAccent.AnchorPoint = Vector2.new(0, 0.5)
-	selectionAccent.Position = UDim2.new(0, 3, 0.5, 0)
-	selectionAccent.Size = UDim2.fromOffset(3, 16)
-	BindTheme(selectionAccent, "BackgroundColor3", "Accent")
-	selectionAccent.BackgroundTransparency = 1
-	selectionAccent.BorderSizePixel = 0
-	selectionAccent.Visible = false
-	selectionAccent.ZIndex = Z.Content + 2
-	selectionAccent.Parent = tabButton
-	Corner(selectionAccent, 3)
 
 	local isPrivate = opts.Password ~= nil and opts.Password ~= ""
 	local remembered = isPrivate and IsPrivateTabRemembered(name)
@@ -3547,7 +3467,6 @@ function Window:AddTab(nameOrOpts)
 		_page     = page,
 		_group    = pageGroup,
 		_button   = tabButton,
-		_selectionAccent = selectionAccent,
 		_icon     = iconLabel,
 		_label    = textLabel,
 		_window   = self,
@@ -3622,10 +3541,6 @@ function Window:AddTab(nameOrOpts)
 			if t._icon then
 				Tween(t._icon, { ImageColor3 = isSelected and ThemeValue("Text") or ThemeValue("TextDim") }, 0.22)
 			end
-			if t._selectionAccent then
-				t._selectionAccent.Visible = isSelected and not t.Hidden
-				Tween(t._selectionAccent, { BackgroundTransparency = isSelected and 0 or 1 }, 0.2)
-			end
 			if not isSelected then
 				Tween(t._button, { BackgroundTransparency = 1 }, 0.15)
 			end
@@ -3658,28 +3573,16 @@ function Window:AddTab(nameOrOpts)
 			end
 		end
 
-		for _, t in pairs(self._tabs) do
-			if t ~= tabObj and t ~= previousTab and t._group.Visible then
-				t._group.Visible = false
+		for _, otherTab in pairs(self._tabs) do
+			if otherTab ~= tabObj then
+				otherTab._group.Visible = false
+				otherTab._group.Position = UDim2.fromOffset(0, 0)
 			end
 		end
 
-		local outgoingGroup = previousTab and previousTab._group
-		local animateContent = outgoingGroup ~= nil and outgoingGroup.Visible
-		if animateContent then
-			Tween(outgoingGroup, {
-				Position = UDim2.fromOffset(-direction * 20, 0),
-			}, TRANSITION_EXIT, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
-			task.delay(TRANSITION_EXIT, function()
-				if self._currentTab == previousTab then return end
-				outgoingGroup.Visible = false
-				outgoingGroup.Position = UDim2.fromOffset(0, 0)
-			end)
-		end
-
-		pageGroup.Position = animateContent and UDim2.fromOffset(direction * 20, 0) or UDim2.fromOffset(0, 0)
+		pageGroup.Position = previousTab and UDim2.fromOffset(direction * 20, 0) or UDim2.fromOffset(0, 0)
 		pageGroup.Visible = true
-		if animateContent then
+		if previousTab then
 			Tween(pageGroup, { Position = UDim2.fromOffset(0, 0) }, TRANSITION_ENTER, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
 		end
 	end
@@ -10480,8 +10383,6 @@ function Window:AddUIPreferences()
 	tab:AddButton({Text = "Restore window layout", Callback = function() self:ResetLayout() end})
 	tab:AddButton({Text = "Notification history", Callback = function() self:ShowNotificationHistory() end})
 	tab:AddButton({Text = "Clear notification history", Callback = function() NullUI:ClearNotificationHistory() end})
-	tab:AddDropdown({Text = "Profile name", Options = {"display", "username", "anonymous"}, Default = (self._UserInfoOptions or {}).NameMode or "display", Callback = function(mode) self:SetUserInfo({NameMode = mode}) end})
-	tab:AddTextbox({Text = "Profile image", Placeholder = "player or rbxassetid", Default = tostring((self._UserInfoOptions or {}).Avatar or "player"), Callback = function(image) self:SetUserInfo({Avatar = image ~= "" and image or "player"}) end})
 	return tab
 end
 

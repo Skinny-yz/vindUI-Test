@@ -27,11 +27,6 @@ getgenv().CONFIG = {
 		GlobalChat = false,
 	},
 	MobileScaleReference = 450,
-	UserInfo = {
-		Enabled = true,
-		Avatar = "player", -- "player", numeric ID, or "rbxassetid://..."
-		NameMode = "display", -- "display", "username", or "anonymous"
-	},
 	FeedbackWebhook = "",
 	CloudBaseUrl = "",
 	SpotifyBridgeUrl = "",
@@ -65,7 +60,6 @@ local Window = VindUI:CreateWindow({
 	DefaultTab = "Components",
 	TabWidth = 145,
 	TabScrollbar = true, -- false hides the sidebar scrollbar; scrolling stays enabled
-	UserInfo = getgenv().CONFIG.UserInfo,
 })
 
 VindUI:Notify({
@@ -233,11 +227,6 @@ local Audio = Tabs.Layouts:AddToggleSection({Title = "Audio Settings", Icon = "L
 slider(Audio, "Volume", "Volume", 50)
 Audio:AddDropdown({Text = "Output", Options = {"Music", "Effects", "All"}, Default = "All"})
 
-local Profile = section(Tabs.Settings, "User profile", "user-round")
-Profile:AddDropdown({Text = "Display name", Options = {"display", "username", "anonymous"}, Default = getgenv().CONFIG.UserInfo.NameMode,
-    Callback = function(value) Window:SetUserInfo({NameMode = value}) end})
-Profile:AddTextbox({Text = "Avatar", Description = "player or an image asset ID", Default = tostring(getgenv().CONFIG.UserInfo.Avatar),
-    Callback = function(value) Window:SetUserInfo({Avatar = value}) end})
 local Storage = section(Tabs.Settings, "Saved setup", "save")
 Storage:AddButton({Text = "Save controls", Icon = "Lucide:save", Callback = function()
     local ok, err = VindUI:SaveConfig("showcase")
@@ -659,24 +648,12 @@ Tabs.Settings = Catalog:AddTab({ Name = "Advanced Settings", Icon = "SF:gear" })
 
 local GeneralSettings = Tabs.Settings:AddSubTab({ Name = "General", Icon = "SF:slider.horizontal.3" })
 
-GeneralSettings:AddSection("Interface & Profile")
+GeneralSettings:AddSection("Interface")
 GeneralSettings:AddDropdown({
 	Text = "Interface Density",
 	Options = {"comfortable", "compact"},
 	Default = VindUI:GetDensity(),
 	Callback = function(mode) VindUI:SetDensity(mode) end,
-})
-GeneralSettings:AddDropdown({
-	Text = "Profile Name",
-	Options = {"display", "username", "anonymous"},
-	Default = getgenv().CONFIG.UserInfo.NameMode,
-	Callback = function(mode) Window:SetUserInfo({NameMode = mode}) end,
-})
-GeneralSettings:AddTextbox({
-	Text = "Profile Avatar",
-	Description = "player, asset ID, or rbxassetid://...",
-	Default = tostring(getgenv().CONFIG.UserInfo.Avatar),
-	Callback = function(value) Window:SetUserInfo({Avatar = value ~= "" and value or "player"}) end,
 })
 GeneralSettings:AddButton({Text = "Restore Window Layout", Callback = function() Window:ResetLayout() end})
 GeneralSettings:AddButton({Text = "Notification History", Callback = function() Window:ShowNotificationHistory() end})
