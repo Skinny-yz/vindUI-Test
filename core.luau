@@ -7773,8 +7773,8 @@ function Tab:AddDropdown(opts)
 		local optPad = Instance.new("UIPadding")
 		optPad.PaddingTop = UDim.new(0, 6)
 		optPad.PaddingBottom = UDim.new(0, 6)
-		optPad.PaddingLeft = UDim.new(0, 8)
-		optPad.PaddingRight = UDim.new(0, 8)
+		optPad.PaddingLeft = UDim.new(0, 2)
+		optPad.PaddingRight = UDim.new(0, 2)
 		optPad.Parent = optionsHolder
 
 		local optLayout = Instance.new("UIListLayout")
@@ -7786,7 +7786,7 @@ function Tab:AddDropdown(opts)
 		AddScrollbar(optionsHolder)
 		AddContentScrollThumb(optionsHolder, optLayout, popupFrame, {
 			Add = function(_, conn) scrollConn = conn end,
-		}, 3, 2)
+		}, -2, 2)
 
 		for i, optionName in ipairs(options) do
 			local optBtn = Instance.new("TextButton")
@@ -9530,10 +9530,12 @@ function Tab:AddCardGrid(opts)
 
 	-- Reserve room for the visible scrollbar so cards never sit underneath it.
 	local GRID_RIGHT_PAD = gridScroll.ScrollBarThickness > 0 and (gridScroll.ScrollBarThickness + 6) or 16
+	local GRID_LEFT_PAD = GRID_RIGHT_PAD
 	local GRID_TOP_PAD = 8
 	local GRID_BOTTOM_PAD = 8
 	local gridPad = Instance.new("UIPadding")
 	gridPad.PaddingTop = UDim.new(0, GRID_TOP_PAD)
+	gridPad.PaddingLeft = UDim.new(0, GRID_LEFT_PAD)
 	gridPad.PaddingRight = UDim.new(0, GRID_RIGHT_PAD)
 	gridPad.Parent = gridScroll
 
@@ -9561,7 +9563,8 @@ function Tab:AddCardGrid(opts)
 	local SAFETY_MARGIN = 4
 	local currentColumns = 1
 	local function relayoutGridColumns()
-		local availableW = (gridScroll.AbsoluteSize.X / GetUIScale()) - GRID_RIGHT_PAD - SAFETY_MARGIN
+		local availableW = (gridScroll.AbsoluteSize.X / GetUIScale())
+			- GRID_LEFT_PAD - GRID_RIGHT_PAD - SAFETY_MARGIN
 		if availableW <= 0 then return end
 		local columns = FIXED_COLUMNS and math.max(1, FIXED_COLUMNS)
 			or math.max(1, math.floor((availableW + CELL_GAP) / (MIN_CELL_W + CELL_GAP)))
