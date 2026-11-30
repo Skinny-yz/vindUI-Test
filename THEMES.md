@@ -12,6 +12,8 @@ VindUI:SetTheme("Midnight")
 
 No exemplo, altere CONFIG.Theme. O tema e aplicado antes da intro.
 
+Na aba Appearance, escolha tambem a familia de fonte: Figtree, Gotham, Source Sans, Arial ou Code. A troca atualiza os textos que ja estao na tela e os elementos criados depois.
+
 Cobertura: janela, navegacao, cards, toggles ligados/desligados, knobs, sliders, campos, placeholders, menus, bordas, dialogos, notificacoes, console, changelog, intro e superficies/textos dos paineis de integracao. As cores da marca Spotify, medalhas, avatares e os valores escolhidos no color picker continuam representando seus conteudos. Cores explicitamente fornecidas em opcoes como Intro.TextColor e GradientCard.ColorA/ColorB sao preservadas.
 
 Cada preset redefine tambem ToggleOn, ToggleOff, ToggleKnob, ToggleKnobOn, SliderFill, SliderKnob, Card, Border, OnAccent, Info, Success, Warning e Danger. O Light usa cores de status mais escuras para contraste.

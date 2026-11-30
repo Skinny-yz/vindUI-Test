@@ -581,14 +581,38 @@ local function LoadFonts()
 end
 
 local Fonts = LoadFonts()
+local FontPresetNames = {"Figtree", "Gotham", "Source Sans", "Arial", "Code"}
+local FontPresets = {
+	["Figtree"] = {Regular = Fonts.Regular, SemiBold = Fonts.SemiBold, Measure = Enum.Font.GothamSemibold},
+	["Gotham"] = {
+		Regular = Font.fromEnum(Enum.Font.Gotham),
+		SemiBold = Font.fromEnum(Enum.Font.GothamSemibold),
+		Measure = Enum.Font.GothamSemibold,
+	},
+	["Source Sans"] = {
+		Regular = Font.fromEnum(Enum.Font.SourceSans),
+		SemiBold = Font.fromEnum(Enum.Font.SourceSansSemibold),
+		Measure = Enum.Font.SourceSansSemibold,
+	},
+	["Arial"] = {
+		Regular = Font.fromEnum(Enum.Font.Arial),
+		SemiBold = Font.fromEnum(Enum.Font.Arial),
+		Measure = Enum.Font.Arial,
+	},
+	["Code"] = {
+		Regular = Font.fromEnum(Enum.Font.Code),
+		SemiBold = Font.fromEnum(Enum.Font.Code),
+		Measure = Enum.Font.Code,
+	},
+}
 
 NullUI.Theme = {
-	Background     = Color3.fromRGB(17, 19, 24),
-	Surface        = Color3.fromRGB(26, 29, 37),
-	Text           = Color3.fromRGB(237, 240, 246),
-	TextDim        = Color3.fromRGB(154, 162, 178),
-	Accent         = Color3.fromRGB(168, 165, 232),
-	Danger         = Color3.fromRGB(220, 123, 139),
+	Background     = Color3.fromRGB(18, 20, 27),
+	Surface        = Color3.fromRGB(30, 34, 44),
+	Text           = Color3.fromRGB(241, 243, 248),
+	TextDim        = Color3.fromRGB(165, 173, 188),
+	Accent         = Color3.fromRGB(143, 159, 225),
+	Danger         = Color3.fromRGB(221, 128, 145),
 
 	Font           = Fonts.SemiBold,
 	FontRegular    = Fonts.Regular,
@@ -601,33 +625,34 @@ NullUI.Theme = {
 	AnimFast       = 0.15,
 	AnimSlow       = 0.32,
 }
+NullUI._FontName = "Figtree"
 
 local ThemeBindings = setmetatable({}, {__mode = "k"})
 local ThemeTweens = setmetatable({}, {__mode = "k"})
 local ThemePresets = {
- Dark = {{17,19,24},{26,29,37},{237,240,246},{154,162,178},{168,165,232}},
- Light = {{246,243,238},{235,230,222},{53,54,60},{130,126,120},{117,131,184}},
- Midnight = {{16,21,33},{27,38,56},{233,238,249},{155,170,196},{133,169,217}},
- Forest = {{19,27,24},{32,45,39},{233,240,234},{158,174,164},{155,197,166}},
+ Dark = {{18,20,27},{30,34,44},{241,243,248},{165,173,188},{143,159,225}},
+ Light = {{247,246,243},{235,233,227},{43,48,59},{116,122,136},{98,118,194}},
+ Midnight = {{14,20,31},{25,34,50},{233,239,249},{151,165,188},{123,165,222}},
+ Forest = {{17,27,23},{29,43,35},{233,241,235},{151,173,158},{125,191,147}},
 }
 local BaseThemeTokens = {"Background", "Surface", "Text", "TextDim", "Accent"}
 local function CompletePalette(base)
  local light = base.Background.R*.2126 + base.Background.G*.7152 + base.Background.B*.0722 > .5
  local accentLight = base.Accent.R*.2126 + base.Accent.G*.7152 + base.Accent.B*.0722 > .55
  local result = table.clone(base)
- result.Border = base.TextDim:Lerp(base.Surface, .62)
- result.Card = base.Surface:Lerp(base.Text, light and .10 or .16)
+ result.Border = base.TextDim:Lerp(base.Surface, .68)
+ result.Card = base.Surface:Lerp(base.Text, light and .12 or .18)
  result.ToggleOn = base.Accent
- result.ToggleOff = base.Surface:Lerp(base.TextDim, .16)
+ result.ToggleOff = base.Surface:Lerp(base.TextDim, .19)
  result.ToggleKnob = base.Text
  result.OnAccent = accentLight and Color3.fromRGB(18,22,28) or Color3.fromRGB(250,251,255)
  result.ToggleKnobOn = result.OnAccent
  result.SliderFill = base.Accent
  result.SliderKnob = base.Accent
- result.Info = light and Color3.fromRGB(66,102,172) or Color3.fromRGB(143,181,231)
- result.Success = light and Color3.fromRGB(55,126,91) or Color3.fromRGB(130,198,151)
- result.Warning = light and Color3.fromRGB(147,104,43) or Color3.fromRGB(224,188,117)
- result.Danger = light and Color3.fromRGB(174,78,96) or Color3.fromRGB(220,123,139)
+ result.Info = light and Color3.fromRGB(65,98,164) or Color3.fromRGB(135,178,224)
+ result.Success = light and Color3.fromRGB(51,119,85) or Color3.fromRGB(123,190,144)
+ result.Warning = light and Color3.fromRGB(141,100,48) or Color3.fromRGB(218,181,111)
+ result.Danger = light and Color3.fromRGB(170,76,93) or Color3.fromRGB(221,128,145)
  return result
 end
 for token, color in pairs(CompletePalette(NullUI.Theme)) do NullUI.Theme[token] = color end
@@ -873,6 +898,37 @@ local function MeasureText(text, size, maxWidth)
 	end
 	MeasureCache[key] = Vector2.new(w, h)
 	return w, h
+end
+
+function NullUI:GetFonts()
+	return table.clone(FontPresetNames)
+end
+
+function NullUI:SetFont(name)
+	local preset = FontPresets[name]
+	assert(preset, "Unknown font: " .. tostring(name))
+	local oldRegular, oldSemiBold = self.Theme.FontRegular, self.Theme.Font
+	self.Theme.FontRegular = preset.Regular
+	self.Theme.Font = preset.SemiBold
+	self.Theme.MeasureFont = preset.Measure
+	self._FontName = name
+	table.clear(MeasureCache)
+
+	local root = self._Root
+	if root then
+		for _, item in ipairs(root:GetDescendants()) do
+			if item:IsA("TextLabel") or item:IsA("TextButton") or item:IsA("TextBox") then
+				if item.FontFace == oldRegular then item.FontFace = preset.Regular
+				elseif item.FontFace == oldSemiBold then item.FontFace = preset.SemiBold end
+			end
+		end
+	end
+	for _, window in ipairs(self._Windows) do
+		for _, tab in ipairs(window._tabs or {}) do
+			if tab._updateTabHeight then tab:_updateTabHeight() end
+		end
+	end
+	return self
 end
 
 local IconSources = {
@@ -6861,15 +6917,16 @@ function Tab:AddToggle(opts)
 	self._window:_RegisterSearchable(self, opts.Text or "Toggle", card, opts.Icon)
 
 	local switchBg = Instance.new("Frame")
+	switchBg.Name = "ToggleSwitch"
 	switchBg.AnchorPoint = Vector2.new(1, 0.5)
 	switchBg.Position = UDim2.new(1, -14, 0.5, 0)
-	switchBg.Size = UDim2.fromOffset(40, 22)
+	switchBg.Size = UDim2.fromOffset(37, 20)
 	BindTheme(switchBg, "BackgroundColor3", state and "ToggleOn" or "ToggleOff")
 	switchBg.BackgroundTransparency = state and 0 or 0.32
 	switchBg.BorderSizePixel = 0
 	switchBg.ZIndex = Z.Content + 1
 	switchBg.Parent = card
-	Corner(switchBg, 11)
+	Corner(switchBg, 10)
 
 	-- The disabled state stays translucent so the window background remains visible
 	-- through the control instead of turning into a flat gray pill.
@@ -6898,15 +6955,15 @@ function Tab:AddToggle(opts)
 	switchScale.Parent = switchBg
 
 	local knob = Instance.new("Frame")
-	knob.Size = UDim2.fromOffset(16, 16)
-	knob.Position = state and UDim2.new(1, -19, 0.5, 0) or UDim2.new(0, 3, 0.5, 0)
+	knob.Size = UDim2.fromOffset(14, 14)
+	knob.Position = state and UDim2.new(1, -17, 0.5, 0) or UDim2.new(0, 3, 0.5, 0)
 	knob.AnchorPoint = Vector2.new(0, 0.5)
 	BindTheme(knob, "BackgroundColor3", state and "ToggleKnobOn" or "ToggleKnob")
 	knob.BackgroundTransparency = state and 0 or 0.06
 	knob.BorderSizePixel = 0
 	knob.ZIndex = Z.Content + 2
 	knob.Parent = switchBg
-	Corner(knob, 8)
+	Corner(knob, 7)
 
 	local click = Instance.new("TextButton")
 	click.Text = ""
@@ -6936,7 +6993,7 @@ function Tab:AddToggle(opts)
 		Tween(knob, {
 			BackgroundColor3 = state and ThemeValue("ToggleKnobOn") or ThemeValue("ToggleKnob"),
 			BackgroundTransparency = state and 0 or 0.06,
-			Position = state and UDim2.new(1, -19, 0.5, 0) or UDim2.new(0, 3, 0.5, 0),
+			Position = state and UDim2.new(1, -17, 0.5, 0) or UDim2.new(0, 3, 0.5, 0),
 		}, anim, style, dir)
 	end
 
@@ -7527,13 +7584,25 @@ function Tab:AddDropdown(opts)
 		local entry = optionButtons[name]
 		if not entry then return end
 		local sel = isOptionSelected(name)
-		Tween(entry.button, { BackgroundTransparency = sel and 0.78 or 0.96 }, 0.1)
-		Tween(entry.label, { TextColor3 = sel and ThemeValue("Text") or ThemeValue("TextDim") }, 0.1)
+		Tween(entry.button, { BackgroundTransparency = sel and 0.82 or 0.96 }, 0.14)
+		Tween(entry.label, { TextColor3 = sel and ThemeValue("Text") or ThemeValue("TextDim") }, 0.14)
 		if entry.check then
-			Tween(entry.check, { BackgroundTransparency = sel and 0.05 or 0.9 }, 0.1)
+			Tween(entry.check, {
+				BackgroundColor3 = ThemeValue(sel and "Accent" or "Surface"),
+				BackgroundTransparency = sel and 0 or 0.28,
+			}, 0.16, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+		end
+		if entry.checkStroke then
+			Tween(entry.checkStroke, {
+				Color = ThemeValue(sel and "Accent" or "Border"),
+				Transparency = sel and 0.1 or 0.38,
+			}, 0.16)
 		end
 		if entry.checkIcon then
-			Tween(entry.checkIcon, { ImageTransparency = sel and 0 or 1 }, 0.1)
+			Tween(entry.checkIcon, { ImageTransparency = sel and 0 or 1 }, 0.12)
+		end
+		if entry.checkScale then
+			Tween(entry.checkScale, { Scale = sel and 1 or 0.9 }, 0.12, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 		end
 	end
 
@@ -7572,11 +7641,18 @@ function Tab:AddDropdown(opts)
   fit.Parent = popupFrame
   local function centerDropdown()
    if not popupFrame then return end
-   local scale, view = GetUIScale(), ViewportSize()
-   fit.Scale = math.min(1, math.max(0.1, (view.X-24)/(popupW*scale)), math.max(0.1, (view.Y-24)/(targetHeight*scale)))
-   local pos, size = mainWindow.AbsolutePosition, mainWindow.AbsoluteSize
-   local hw, hh = popupW*scale*fit.Scale/2, targetHeight*scale*fit.Scale/2
-   popupFrame.Position = UDim2.fromOffset(math.clamp(pos.X+size.X/2,hw+12,math.max(hw+12,view.X-hw-12))/scale, math.clamp(pos.Y+size.Y/2,hh+12,math.max(hh+12,view.Y-hh-12))/scale)
+   local scale, view = math.max(GetUIScale(), 0.05), root.AbsoluteSize
+   local fitX = math.max(0.05, (view.X - 32) / (popupW * scale))
+   local fitY = math.max(0.05, (view.Y - 32) / (targetHeight * scale))
+   fit.Scale = math.min(1, fitX, fitY)
+   local halfW, halfH = popupW * scale * fit.Scale / 2, targetHeight * scale * fit.Scale / 2
+   local rootOrigin = root.AbsolutePosition
+   local windowCenter = mainWindow.AbsolutePosition - rootOrigin + mainWindow.AbsoluteSize / 2
+   local minX, maxX = halfW + 16, math.max(halfW + 16, view.X - halfW - 16)
+   local minY, maxY = halfH + 16, math.max(halfH + 16, view.Y - halfH - 16)
+   local centerX = math.clamp(windowCenter.X, minX, maxX)
+   local centerY = math.clamp(windowCenter.Y, minY, maxY)
+   popupFrame.Position = UDim2.fromOffset(centerX / scale, centerY / scale)
   end
   centerDropdown()
   local title = Instance.new("TextLabel")
@@ -7724,22 +7800,30 @@ function Tab:AddDropdown(opts)
 				check.Name = "Check"
 				check.AnchorPoint = Vector2.new(1, 0.5)
 				check.Position = UDim2.new(1, -10, 0.5, 0)
-				check.Size = UDim2.fromOffset(14, 14)
-				BindTheme(check, "BackgroundColor3", "Card")
-				check.BackgroundTransparency = isOptionSelected(optionName) and 0.05 or 0.9
+				check.Size = UDim2.fromOffset(18, 18)
+				BindTheme(check, "BackgroundColor3", function(theme)
+					return isOptionSelected(optionName) and theme.Accent or theme.Surface
+				end)
+				check.BackgroundTransparency = isOptionSelected(optionName) and 0 or 0.28
 				check.BorderSizePixel = 0
 				check.ZIndex = Z.Popup + 3
 				check.Parent = optBtn
-				Corner(check, 4)
-				Stroke(check, Color3.new(1, 1, 1), 1, 0.75)
+				Corner(check, 5)
+				local checkStroke = Stroke(check, NullUI.Theme.Border, 1, isOptionSelected(optionName) and 0.1 or 0.38)
+				BindTheme(checkStroke, "Color", function(theme)
+					return isOptionSelected(optionName) and theme.Accent or theme.Border
+				end)
+				local checkScale = Instance.new("UIScale")
+				checkScale.Scale = 1
+				checkScale.Parent = check
 
 				local checkIcon = Instance.new("ImageLabel")
 				checkIcon.Name = "Icon"
 				checkIcon.BackgroundTransparency = 1
 				checkIcon.Image = ResolveIcon("check")
-				BindTheme(checkIcon, "ImageColor3", "Background")
+				BindTheme(checkIcon, "ImageColor3", "OnAccent")
 				checkIcon.ImageTransparency = isOptionSelected(optionName) and 0 or 1
-				checkIcon.Size = UDim2.fromOffset(10, 10)
+				checkIcon.Size = UDim2.fromOffset(12, 12)
 				checkIcon.AnchorPoint = Vector2.new(0.5, 0.5)
 				checkIcon.Position = UDim2.fromScale(0.5, 0.5)
 				checkIcon.ZIndex = Z.Popup + 4
@@ -7747,6 +7831,8 @@ function Tab:AddDropdown(opts)
 
 				entry.check = check
 				entry.checkIcon = checkIcon
+				entry.checkStroke = checkStroke
+				entry.checkScale = checkScale
 			elseif isOptionSelected(optionName) then
 				local check = Instance.new("ImageLabel")
 				check.Name = "SingleCheck"
@@ -10886,6 +10972,9 @@ function Window:AddAppearanceTab(options)
 	self._AppearanceTab = tab
 	local themeSection = tab:AddCollapsibleSection({Title = "Theme and colors"})
 	local pickers = {}
+	themeSection:AddDropdown({Text = "Font family", Options = NullUI:GetFonts(), Default = NullUI._FontName or "Figtree", Callback = function(name)
+		NullUI:SetFont(name)
+	end})
 	themeSection:AddDropdown({Text = "Theme", Options = {"Dark", "Light", "Midnight", "Forest"}, Default = NullUI._ThemeName or "Dark", Callback = function(name)
 		NullUI:SetTheme(name)
 		for token, picker in pairs(pickers) do picker:Set(NullUI.Theme[token], true) end

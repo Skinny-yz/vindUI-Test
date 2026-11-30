@@ -10,4 +10,6 @@ Optional customizable startup intro: see INTRO.md. Call VindUI:ShowIntro(options
 
 Set `ShowFullscreenButton = false` in `CreateWindow` to hide the fullscreen control. The minimize and search controls shift into the freed positions.
 
-Complete live themes and the selected-tab accent: see THEMES.md. Module sources and generated bundles are synchronized.
+Complete live themes, font family selection, and the selected-tab accent: see THEMES.md. Module sources and generated bundles are synchronized.
+
+The example enables the Assistant, Cloud, Global Chat, and Spotify dock panels. Add your own service URLs and API key in CONFIG to connect them. Keep private configuration out of public copies.

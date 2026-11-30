@@ -4,6 +4,7 @@ local LocalPlayer = Players.LocalPlayer
 
 getgenv().CONFIG = {
     Theme = "Dark", -- Dark, Light, Midnight, Forest
+    Font = "Figtree", -- Figtree, Gotham, Source Sans, Arial, Code
     -- Optional startup intro. Set Enabled = false to skip it completely.
     Intro = {
         Enabled = true,
@@ -21,14 +22,15 @@ getgenv().CONFIG = {
     },
 	-- Choose which integration panels to show. Restart after changing these.
 	Integrations = {
-		Spotify = false,
-		Assistant = false,
-		Cloud = false,
-		GlobalChat = false,
+		Spotify = true,
+		Assistant = true,
+		Cloud = true,
+		GlobalChat = true,
 	},
 	MobileScaleReference = 450,
 	FeedbackWebhook = "",
 	CloudBaseUrl = "",
+	CloudScript = "vind-ui-reborn-showcase",
 	SpotifyBridgeUrl = "",
 	SpotifyConnectUrl = "",
 	OpenRouterApiKey = "",
@@ -37,6 +39,7 @@ getgenv().CONFIG = {
 
 local VindUI = loadstring(game:HttpGet("https://raw.githubusercontent.com/Skinny-yz/vindUI-Test/main/full.luau"))()
 VindUI:SetTheme(getgenv().CONFIG.Theme)
+VindUI:SetFont(getgenv().CONFIG.Font)
 VindUI:PreloadIcons({ "Lucide", "Material", "Phosphor", "SF" })
 VindUI:SetScaleRange(0.75, 1.35) -- Desktop
 VindUI:SetMobileScaleReference(getgenv().CONFIG.MobileScaleReference)
@@ -74,7 +77,7 @@ local Cloud
 if getgenv().CONFIG.Integrations.Cloud or getgenv().CONFIG.Integrations.GlobalChat then
 	Cloud = VindUI:CloudService({
 		BaseUrl = getgenv().CONFIG.CloudBaseUrl,
-		Script = "vind-ui-reborn-showcase",
+		Script = getgenv().CONFIG.CloudScript,
 	})
 end
 
