@@ -9669,8 +9669,34 @@ function Tab:AddCardGrid(opts)
 	statusIcon.Visible = false
 	statusIcon.ZIndex = Z.Content + 3
 	statusIcon.Parent = statusHolder
+	local spinnerDots = Instance.new("Frame")
+	spinnerDots.Name = "LoadingSpinner"
+	spinnerDots.BackgroundTransparency = 1
+	spinnerDots.Size = UDim2.fromOffset(24, 24)
+	spinnerDots.LayoutOrder = 1
+	spinnerDots.Visible = false
+	spinnerDots.ZIndex = Z.Content + 3
+	spinnerDots.Parent = statusHolder
+	local spinnerDotList = {}
+	for index = 1, 8 do
+		local angle = ((index - 1) / 8) * math.pi * 2
+		local dot = Instance.new("Frame")
+		dot.Name = "Dot" .. index
+		dot.BorderSizePixel = 0
+		dot.BackgroundTransparency = 0.15
+		BindTheme(dot, "BackgroundColor3", "Accent")
+		dot.Size = UDim2.fromOffset(4, 4)
+		dot.Position = UDim2.fromOffset(10 + math.cos(angle) * 8, 10 + math.sin(angle) * 8)
+		dot.ZIndex = Z.Content + 4
+		dot.Parent = spinnerDots
+		Corner(dot, 2)
+		table.insert(spinnerDotList, dot)
+	end
 	local loadingConnection
 	self._janitor:Add(statusIcon.Destroying:Connect(function()
+		if loadingConnection then loadingConnection:Disconnect(); loadingConnection = nil end
+	end))
+	self._janitor:Add(spinnerDots.Destroying:Connect(function()
 		if loadingConnection then loadingConnection:Disconnect(); loadingConnection = nil end
 	end))
 
@@ -10145,17 +10171,24 @@ function Tab:AddCardGrid(opts)
 		statusLabel.Text = msg or ""
 		statusHolder.Visible = visible
 		local iconName = visible and STATUS_ICONS[kind]
-		statusIcon.Visible = iconName ~= nil
-		if iconName then
+		local isLoading = visible and kind == "loading"
+		spinnerDots.Visible = isLoading
+		statusIcon.Visible = iconName ~= nil and not isLoading
+		if iconName and not isLoading then
 			statusIcon.Image = ResolveIcon(iconName)
 		end
-		if visible and kind == "loading" then
-			loadingConnection = RunService.RenderStepped:Connect(function(dt)
-				if not statusIcon.Parent or not statusHolder.Visible then
+		if isLoading then
+			local phase = 0
+			loadingConnection = RunService.Heartbeat:Connect(function(dt)
+				if not spinnerDots.Parent or not statusHolder.Visible or not spinnerDots.Visible then
 					if loadingConnection then loadingConnection:Disconnect(); loadingConnection = nil end
 					return
 				end
-				statusIcon.Rotation = (statusIcon.Rotation + dt * 300) % 360
+				phase = (phase + dt * 8) % #spinnerDotList
+				for index, dot in ipairs(spinnerDotList) do
+					local distance = (phase - (index - 1)) % #spinnerDotList
+					dot.BackgroundTransparency = 0.12 + math.clamp(distance / 5, 0, 1) * 0.78
+				end
 			end)
 		end
 	end
