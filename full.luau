@@ -3649,7 +3649,7 @@ function Window:AddTab(nameOrOpts)
 			local isSelected = (t == tabObj)
 			Tween(t._label, { TextColor3 = isSelected and ThemeValue("Text") or ThemeValue("TextDim") }, 0.22)
 			if t._icon then
-				Tween(t._icon, { ImageColor3 = isSelected and ThemeValue("Text") or ThemeValue("TextDim") }, 0.22)
+				Tween(t._icon, { ImageColor3 = isSelected and ThemeValue("Accent") or ThemeValue("TextDim") }, 0.22)
 			end
 			if not isSelected then
 				Tween(t._button, { BackgroundTransparency = 1 }, 0.15)
@@ -3662,7 +3662,7 @@ function Window:AddTab(nameOrOpts)
 			if self._indicatorTween then self._indicatorTween:Cancel(); self._indicatorTween = nil end
 			local targetPosition = UDim2.new(0, 0, 0, indicatorY())
 			local targetSize = UDim2.new(1, 0, 0, tabButton.Size.Y.Offset)
-			self._tabIndicator.BackgroundTransparency = 0.88
+			self._tabIndicator.BackgroundTransparency = 0.82
 			if previousTab then
 				self._indicatorTween = Tween(self._tabIndicator, {
 					Position = targetPosition,
@@ -3679,7 +3679,7 @@ function Window:AddTab(nameOrOpts)
 				self._tabIndicator.Position = targetPosition
 				self._tabIndicator.Size = targetSize
 				self._tabIndicator.BackgroundTransparency = 1
-				Tween(self._tabIndicator, { BackgroundTransparency = 0.88 }, 0.2)
+				Tween(self._tabIndicator, { BackgroundTransparency = 0.82 }, 0.2)
 			end
 		end
 
@@ -7823,7 +7823,7 @@ function Tab:AddDropdown(opts)
 		AddScrollbar(optionsHolder)
 		AddContentScrollThumb(optionsHolder, optLayout, popupFrame, {
 			Add = function(_, conn) scrollConn = conn end,
-		}, -2, 2)
+		}, -8, 2)
 
 		for i, optionName in ipairs(options) do
 			local optBtn = Instance.new("TextButton")
