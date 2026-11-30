@@ -968,7 +968,13 @@ function Window:AddSpotifyPanel(opts)
 		end
 		durationLabel.Text = formatTime(durationMs)
 	end
-	jan:Add(RunService.Heartbeat:Connect(renderProgress))
+	local progressTick = 0
+	jan:Add(RunService.Heartbeat:Connect(function(dt)
+		progressTick += dt
+		if progressTick < 0.1 then return end
+		progressTick = 0
+		renderProgress()
+	end))
 
 	local function send(action, extra)
 		if not (isConnected and socket) then
@@ -1366,10 +1372,12 @@ function Window:AddSpotifyPanel(opts)
 	end))
 
 	jan:Add(function() disconnectBridge(true) end)
-	dockBtn = self:AddDockButton({
-		Icon = opts.Icon or "Lucide:music-2",
-		Callback = function() panel.Toggle() end,
-	})
+	if opts.CreateDockButton ~= false then
+		dockBtn = self:AddDockButton({
+			Icon = opts.Icon or "Lucide:music-2",
+			Callback = function() panel.Toggle() end,
+		})
+	end
 
 	panel.Connect = connectBridge
 	panel.Disconnect = disconnectBridge

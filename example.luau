@@ -72,95 +72,101 @@ VindUI:Notify({
 	Duration = 4,
 })
 
--- Optional panels: loading a module alone does not create dock buttons.
+-- Integration panels are created the first time their dock button is used.
+-- This keeps startup light while leaving the panel buttons available.
 local Cloud
-if getgenv().CONFIG.Integrations.Cloud or getgenv().CONFIG.Integrations.GlobalChat then
-	Cloud = VindUI:CloudService({
-		BaseUrl = getgenv().CONFIG.CloudBaseUrl,
-		Script = getgenv().CONFIG.CloudScript,
-	})
+local function getCloudService()
+	if not Cloud then
+		Cloud = VindUI:CloudService({
+			BaseUrl = getgenv().CONFIG.CloudBaseUrl,
+			Script = getgenv().CONFIG.CloudScript,
+		})
+	end
+	return Cloud
 end
 
-if getgenv().CONFIG.Integrations.Spotify then
-	Window:AddSpotifyPanel({
-		Title = "Spotify Remote",
-		Icon = "Lucide:music-2",
-		BridgeUrl = getgenv().CONFIG.SpotifyBridgeUrl,
-		ConnectUrl = getgenv().CONFIG.SpotifyConnectUrl,
-		EmbedMode = true,
-		AutoConnect = getgenv().CONFIG.SpotifyBridgeUrl ~= "",
-	})
-end
-
-if getgenv().CONFIG.Integrations.Assistant then
-	local ChatDockButton
-	local Assistant = VindUI:CreateAIAssistant({
-		Providers = {{
-			Name = "OpenRouter",
-			Endpoint = "https://openrouter.ai/api/v1/chat/completions",
-			ApiKey = getgenv().CONFIG.OpenRouterApiKey,
-			Model = "openrouter/free",
-		}},
-		Window = Window,
-		Persist = "vind-showcase-assistant",
-	})
-
-	local ChatPanel = Window:AddChatPanel({
-		Title = "Vind Assistant",
-		Icon = "bot",
-		Placeholder = "Ask about this interface...",
-		OnToggle = function(open)
-			if ChatDockButton then ChatDockButton:SetActive(open) end
-		end,
-		OnClear = function() Assistant:Reset() end,
-		OnSend = function(panel, text)
-			if getgenv().CONFIG.OpenRouterApiKey == "" then
-				panel:AddMessage("assistant", "Add your API key to getgenv().CONFIG.OpenRouterApiKey to enable the assistant.")
-				return
+local function addLazyPanel(name, icon, createPanel)
+	local panel
+	local dockButton
+	dockButton = Window:AddDockButton({
+		Name = name .. "DockButton",
+		Icon = icon,
+		Callback = function()
+			if not panel then
+				panel = createPanel(function(open)
+					if dockButton then dockButton:SetActive(open) end
+				end)
 			end
-			Assistant:Ask(panel, text)
+			panel:Toggle()
 		end,
-		OnStop = function() Assistant:Stop() end,
-		OnRegenerate = function(panel, text)
-			if getgenv().CONFIG.OpenRouterApiKey ~= "" then Assistant:Ask(panel, text) end
-		end,
-	})
-
-	ChatDockButton = Window:AddDockButton({
-		Icon = "Lucide:bot",
-		Callback = function() ChatPanel:Toggle() end,
 	})
 end
 
-if getgenv().CONFIG.Integrations.Cloud then
-	local CloudDockButton
-	local CloudPanel = Window:AddCloudPanel({
-		Service = Cloud,
-		OnToggle = function(open)
-			if CloudDockButton then CloudDockButton:SetActive(open) end
-		end,
-	})
-
-	CloudDockButton = Window:AddDockButton({
-		Icon = "Lucide:cloud",
-		Callback = function() CloudPanel.Toggle() end,
-	})
+local integrations = getgenv().CONFIG.Integrations
+if integrations.Spotify then
+	addLazyPanel("Spotify", "Lucide:music-2", function(onToggle)
+		return Window:AddSpotifyPanel({
+			Title = "Spotify Remote",
+			Icon = "Lucide:music-2",
+			BridgeUrl = getgenv().CONFIG.SpotifyBridgeUrl,
+			ConnectUrl = getgenv().CONFIG.SpotifyConnectUrl,
+			EmbedMode = true,
+			AutoConnect = getgenv().CONFIG.SpotifyBridgeUrl ~= "",
+			CreateDockButton = false,
+			OnToggle = onToggle,
+		})
+	end)
 end
 
-if getgenv().CONFIG.Integrations.GlobalChat then
-	local GlobalChatDockButton
-	local GlobalChatPanel = Window:AddGlobalChatPanel({
-		Service = Cloud,
-		Icon = "messages-square",
-		OnToggle = function(open)
-			if GlobalChatDockButton then GlobalChatDockButton:SetActive(open) end
-		end,
-	})
+if integrations.Assistant then
+	local Assistant
+	addLazyPanel("Assistant", "Lucide:bot", function(onToggle)
+		Assistant = VindUI:CreateAIAssistant({
+			Providers = {{
+				Name = "OpenRouter",
+				Endpoint = "https://openrouter.ai/api/v1/chat/completions",
+				ApiKey = getgenv().CONFIG.OpenRouterApiKey,
+				Model = "openrouter/free",
+			}},
+			Window = Window,
+			Persist = "vind-showcase-assistant",
+		})
 
-	GlobalChatDockButton = Window:AddDockButton({
-		Icon = "Lucide:messages-square",
-		Callback = function() GlobalChatPanel.Toggle() end,
-	})
+		return Window:AddChatPanel({
+			Title = "Vind Assistant",
+			Icon = "bot",
+			Placeholder = "Ask about this interface...",
+			OnToggle = onToggle,
+			OnClear = function() Assistant:Reset() end,
+			OnSend = function(panel, text)
+				if getgenv().CONFIG.OpenRouterApiKey == "" then
+					panel:AddMessage("assistant", "Add your API key to getgenv().CONFIG.OpenRouterApiKey to enable the assistant.")
+					return
+				end
+				Assistant:Ask(panel, text)
+			end,
+			OnStop = function() Assistant:Stop() end,
+			OnRegenerate = function(panel, text)
+				if getgenv().CONFIG.OpenRouterApiKey ~= "" then Assistant:Ask(panel, text) end
+			end,
+		})
+	end)
+end
+
+if integrations.Cloud then
+	addLazyPanel("Cloud", "Lucide:cloud", function(onToggle)
+		return Window:AddCloudPanel({Service = getCloudService(), OnToggle = onToggle})
+	end)
+end
+
+if integrations.GlobalChat then
+	addLazyPanel("GlobalChat", "Lucide:messages-square", function(onToggle)
+		return Window:AddGlobalChatPanel({
+			Service = getCloudService(),
+			Icon = "messages-square",
+			OnToggle = onToggle,
+		})
+	end)
 end
 
 -- ==================== HOME ====================

@@ -1414,8 +1414,19 @@ local function GetNotifyHolder()
 	safePadding.PaddingBottom = UDim.new(0, 4)
 	safePadding.Parent = holder
 
-	LibJanitor:Add(RunService.Heartbeat:Connect(function()
+	local layoutElapsed = 0
+	LibJanitor:Add(RunService.Heartbeat:Connect(function(dt)
 		if not holder.Parent then return end
+		layoutElapsed += dt
+		if layoutElapsed < 0.1 then return end
+		layoutElapsed = 0
+		if #NotificationQueue == 0 then
+			local hasVisibleToast = false
+			for _, child in ipairs(holder:GetChildren()) do
+				if child:IsA("GuiObject") and child.Visible then hasVisibleToast = true; break end
+			end
+			if not hasVisibleToast then return end
+		end
 		local rootScale = math.max(GetUIScale(), 0.01)
 		notificationScale.Scale = 1 / rootScale
 		holder.Position = UDim2.new(1, -20 / rootScale, 1, -20 / rootScale)
@@ -1804,7 +1815,7 @@ function NullUI:Confirm(opts)
 	titleLabel.BackgroundTransparency = 1
 	titleLabel.FontFace = NullUI.Theme.Font
 	titleLabel.Text = title
-	BindTheme(titleLabel, "TextColor3", function(theme) return danger and theme.Danger or theme.Text end)
+		BindTheme(titleLabel, "TextColor3", "Text")
 	titleLabel.TextTransparency = 1
 	titleLabel.TextSize = 18
 	titleLabel.TextXAlignment = Enum.TextXAlignment.Left
@@ -1852,41 +1863,41 @@ function NullUI:Confirm(opts)
 	rowLayout.Parent = buttonsRow
 
 	local function makeButton(text_, order, filled)
-		local tint = (filled and danger) and NullUI.Theme.Danger or Color3.new(1, 1, 1)
+		local destructive = filled and danger
 
 		local btn = Instance.new("TextButton")
 		btn.Text = ""
 		btn.AutoButtonColor = false
-		BindTheme(btn, "BackgroundColor3", function(theme) return (filled and danger) and theme.Danger or theme.Card end)
-		btn.BackgroundTransparency = filled and (danger and 0.55 or 0.82) or 1
+		BindTheme(btn, "BackgroundColor3", function(theme) return destructive and theme.Danger or theme.Card end)
+		btn.BackgroundTransparency = destructive and 0.82 or (filled and 0.84 or 0.9)
 		btn.BorderSizePixel = 0
 		btn.Size = UDim2.new(0.5, -4, 1, 0)
 		btn.LayoutOrder = order
 		btn.ZIndex = Z.ModalTop + 1
 		btn.Parent = buttonsRow
 		Corner(btn, 10)
-		local btnStroke = Stroke(btn, tint, 1, filled and 0.7 or 0.85)
+		local btnStroke = Stroke(btn, NullUI.Theme.Border, 1, 0.82)
+		BindTheme(btnStroke, "Color", "Border")
 
 		local lbl = Instance.new("TextLabel")
 		lbl.BackgroundTransparency = 1
 		lbl.FontFace = NullUI.Theme.Font
 		lbl.Text = text_
-		BindTheme(lbl, "TextColor3", function(theme) return (filled and danger) and theme.Danger or theme.Text end)
+		BindTheme(lbl, "TextColor3", function(theme) return destructive and theme.Danger or theme.Text end)
 		lbl.TextSize = 14
 		lbl.Size = UDim2.fromScale(1, 1)
 		lbl.ZIndex = Z.ModalTop + 2
 		lbl.Parent = btn
 
 		local baseBg = btn.BackgroundTransparency
-		local baseStroke = btnStroke.Transparency
 
 		jan:Add(btn.MouseEnter:Connect(function()
 			Tween(btn, { BackgroundTransparency = math.max(baseBg - 0.1, 0) }, 0.12)
-			Tween(btnStroke, { Transparency = math.max(baseStroke - 0.15, 0) }, 0.12)
+			Tween(btnStroke, { Transparency = 0.68 }, 0.12)
 		end))
 		jan:Add(btn.MouseLeave:Connect(function()
 			Tween(btn, { BackgroundTransparency = baseBg }, 0.12)
-			Tween(btnStroke, { Transparency = baseStroke }, 0.12)
+			Tween(btnStroke, { Transparency = 0.82 }, 0.12)
 		end))
 
 		return btn
@@ -3243,16 +3254,30 @@ function Window:AddDockButton(opts)
 
 		local dock = Instance.new("Frame")
 		dock.Name = "Dock"
-		dock.BackgroundTransparency = 1
+		BindTheme(dock, "BackgroundColor3", "Surface")
+		dock.BackgroundTransparency = 0.28
+		dock.BorderSizePixel = 0
 		dock.AnchorPoint = Vector2.new(0, 1)
 		dock.Position = UDim2.new(0, margin, 1, -margin)
 		dock.Size = UDim2.new(0, self._TabWidth or 130, 0, DOCK_HEIGHT)
 		dock.ZIndex = Z.Content
 		dock.Parent = self._gui
+		Corner(dock, 11)
+
+		local dockStroke = Instance.new("UIStroke")
+		BindTheme(dockStroke, "Color", "Border")
+		dockStroke.Thickness = 1
+		dockStroke.Transparency = 0.48
+		dockStroke.Parent = dock
+
+		local dockPadding = Instance.new("UIPadding")
+		dockPadding.PaddingLeft = UDim.new(0, 6)
+		dockPadding.PaddingRight = UDim.new(0, 6)
+		dockPadding.Parent = dock
 
 		local dockLayout = Instance.new("UIListLayout")
 		dockLayout.FillDirection = Enum.FillDirection.Horizontal
-		dockLayout.Padding = UDim.new(0, 6)
+		dockLayout.Padding = UDim.new(0, 4)
 		dockLayout.SortOrder = Enum.SortOrder.LayoutOrder
 		dockLayout.Parent = dock
 
