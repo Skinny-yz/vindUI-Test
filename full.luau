@@ -7323,13 +7323,13 @@ function Tab:AddSlider(opts)
 	local knob = Instance.new("Frame")
 	knob.AnchorPoint = Vector2.new(0.5, 0.5)
 	knob.Position = UDim2.new(SafeAlpha(value, min, max), 0, 0.5, 0)
-	knob.Size = UDim2.fromOffset(10, 10)
+	knob.Size = UDim2.fromOffset(12, 12)
 	BindTheme(knob, "BackgroundColor3", "SliderKnob")
 	knob.BackgroundTransparency = 0
 	knob.BorderSizePixel = 0
 	knob.ZIndex = Z.Content + 3
 	knob.Parent = track
-	Corner(knob, 5)
+	Corner(knob, 6)
 	BindTheme(Stroke(knob, NullUI.Theme.Background, 1, 0), "Color", "Background")
 
 	if hasDesc then

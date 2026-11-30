@@ -190,9 +190,11 @@ local Main = Window:AddTabGroup({Name = "SHOWCASE"})
 Tabs.Home = Main:AddTab({Name = "Home", Icon = "Lucide:house"})
 Tabs.Controls = Main:AddTab({Name = "Controls", Icon = "Lucide:sliders-horizontal"})
 Tabs.Layouts = Main:AddTab({Name = "Layouts", Icon = "Lucide:panels-top-left"})
+Window:AddTabLine()
 local Tools = Window:AddTabGroup({Name = "WORKSPACE"})
 Tabs.Settings = Tools:AddTab({Name = "Settings", Icon = "Lucide:settings-2"})
 Tabs.About = Tools:AddTab({Name = "About", Icon = "Lucide:info"})
+Window:AddTabLine()
 
 local function notify(title, message)
     VindUI:Notify({Title = title, Text = message, Type = "info", Duration = 3})
@@ -207,18 +209,21 @@ end
 local Overview = Tabs.Home:AddSubTab({Name = "Overview", Icon = "Lucide:layout-dashboard"})
 Overview:AddParagraph({Title = "A quick look around", Icon = "Lucide:sparkles",
     Text = "Try a few controls, open a nested tab, or press Ctrl+K to search."})
+Overview:AddLineText("QUICK ACCESS")
 local Quick = section(Overview, "Quick actions", "zap")
 Quick:AddButton({Text = "Preview notification", Icon = "Lucide:bell", Callback = function() notify("Hello!", "Notifications stay inside the screen.") end})
 Quick:AddButton({Text = "Customize appearance", Icon = "Lucide:palette", Callback = function() Window:SelectTab("Appearance") end})
 local Guide = Tabs.Home:AddSubTab({Name = "Guide", Icon = "Lucide:book-open"})
 Guide:AddParagraph({Title = "Try the details", Text = "Resize the window, switch tabs quickly and collapse a section. On mobile, use landscape mode. All example controls are demonstrations; they do not automate gameplay."})
 
+Tabs.Controls:AddLineText("BASIC CONTROLS")
 local Inputs = section(Tabs.Controls, "Essentials", "sliders-horizontal")
 Inputs:AddToggle({Text = "Enable feature", Flag = "DemoEnabled", Default = false})
 Inputs:AddCheckbox({Text = "Remember this option", Description = "Checkbox style with the same behavior as a toggle.", Flag = "RememberOption", Default = true})
 slider(Inputs, "Intensity", "Intensity", 50)
 Inputs:AddDropdown({Text = "Mode", Flag = "Mode", Options = {"Balanced", "Performance", "Quality"}, Default = "Balanced"})
 Inputs:AddTextbox({Text = "Profile name", Flag = "ProfileName", Default = "My workspace"})
+Tabs.Controls:AddLineText("COLOR & SELECTION")
 local Style = section(Tabs.Controls, "Color and selection", "paintbrush")
 Style:AddColorPicker({Text = "Highlight color", Flag = "Highlight", Default = Color3.fromRGB(120, 180, 255)})
 Style:AddDropdown({Text = "Visible details", Flag = "Details", MultiSelect = true, Options = {"Names", "Distance", "Status"}, Default = {"Names", "Status"}})
@@ -229,6 +234,7 @@ Actions:AddButton({Text = "Confirm an action", Icon = "Lucide:check", Callback =
 end})
 
 -- Four nested tabs; settings are illustrative and keep their values when hidden.
+Tabs.Layouts:AddLineText("NESTED TABS")
 local Box = Tabs.Layouts:AddTabBox()
 local Farm = Box:AddTab({Name = "Auto Farm", Icon = "Lucide:sprout"})
 local Options = Box:AddTab({Name = "Settings", Icon = "Lucide:settings-2"})
@@ -246,6 +252,7 @@ Indicators:AddToggle({Text = "Show range", Flag = "ShowRange", Default = false})
 local Presets = section(Profiles, "Preset", "folder-open")
 Presets:AddDropdown({Text = "Preset", Options = {"Balanced", "Performance", "Custom"}, Default = "Balanced"})
 Presets:AddParagraph({Title = "Keep your setup", Text = "Save the flagged controls from Settings. Appearance preferences are configured separately."})
+Tabs.Layouts:AddLineText("COLLAPSIBLE SETTINGS")
 local Audio = Tabs.Layouts:AddToggleSection({Title = "Audio Settings", Icon = "Lucide:volume-2", Text = "Enable Audio", Flag = "AudioEnabled", Default = false})
 slider(Audio, "Volume", "Volume", 50)
 Audio:AddDropdown({Text = "Output", Options = {"Music", "Effects", "All"}, Default = "All"})
@@ -271,7 +278,7 @@ end})
 -- Extended component and API catalog
 do
 local Tabs = {}
-local Catalog = Window:AddTabGroup({Name = "ALL ELEMENTS", Collapsed = false})
+local Catalog = Window:AddTabGroup({Name = "COMPONENTS", Collapsed = false})
 Tabs.Home = Catalog:AddTab({ Name = "Insights", Icon = "Lucide:layout-dashboard" })
 
 local Details = Tabs.Home:AddSubTab({ Name = "Details And Info", Icon = "Lucide:layout-grid" })
@@ -806,6 +813,7 @@ Tabs.Components = Catalog:AddTab({ Name = "Components", Icon = "Material:grid_on
 local ComponentPage = Tabs.Components
 Tabs.Components = ComponentPage:AddSubTab({Name = "Basics", Icon = "Lucide:shapes"})
 Tabs.Components:AddSection("All Components", "Material:widgets")
+Tabs.Components:AddLineText("BASIC ELEMENTS")
 
 Tabs.Components:AddLabel("This is a simple label")
 Tabs.Components:AddDivider()
@@ -855,6 +863,14 @@ Tabs.Components:AddToggle({
 	Icon        = "SF:switch.2",
 	Default     = false,
 	Callback    = function(value) print("Toggle:", value) end,
+})
+Tabs.Components:AddDivider()
+
+Tabs.Components:AddCheckbox({
+	Text        = "Checkbox Example",
+	Description = "A checkbox for a clear on/off choice",
+	Default     = true,
+	Callback    = function(value) print("Checkbox:", value) end,
 })
 Tabs.Components:AddDivider()
 
@@ -927,10 +943,9 @@ Tabs.Components:AddToggle({
 })
 Tabs.Components:AddDivider()
 
-Tabs.Components:AddLineText("Text Divider Example")
-
-Tabs.Components:AddLabel("A line-text divider draws a horizontal rule with a centered label, and the line shrinks to make room instead of overlapping the text.")
-Tabs.Components:AddLineText("Second Line Divider")
+Tabs.Components:AddLineText("TEXT DIVIDERS")
+Tabs.Components:AddLabel("Use AddLineText to split a page into clear sections.")
+Tabs.Components:AddLineText("EXAMPLE LABEL")
 Tabs.Components:AddDivider()
 
 Tabs.Components = ComponentPage:AddSubTab({Name = "Data", Icon = "Lucide:table"})
@@ -1029,8 +1044,6 @@ Tabs.Components:AddCardGrid({
 		return filtered
 	end,
 })
-
-Window:AddTabLine()
 
 -- ==================== LOADOUTS ====================
 
@@ -1134,7 +1147,7 @@ Tabs.Admin:AddButton({
 
 -- ==================== ABOUT ====================
 
-Tabs.About = Catalog:AddTab({ Name = "Notifications", Icon = "Phosphor:info" })
+Tabs.About = Catalog:AddTab({ Name = "About & Alerts", Icon = "Phosphor:info" })
 
 Tabs.About:AddParagraph({
 	Title = "Vind UI Reborn v" .. tostring(VindUI.Version) .. "",
@@ -1228,7 +1241,19 @@ local conn = FpsSlider:OnChanged(function(v)
 	print("[OnChanged] Max FPS ->", v)
 end)
 
-Tabs.Empty = Catalog:AddTab({ Name = "Empty", Icon = "Material:grid_on" })
+Tabs.Empty = Catalog:AddTab({ Name = "Empty State", Icon = "Lucide:inbox" })
+Tabs.Empty:AddParagraph({
+	Title = "A useful empty state",
+	Text = "Show a short message when a list has no entries yet, then fill it when data becomes available.",
+})
+Tabs.Empty:AddLineText("CARD GRID")
+Tabs.Empty:AddCardGrid({
+	Title = "Saved presets",
+	Height = 190,
+	Search = false,
+	EmptyText = "No presets saved yet.",
+	Fetch = function() return {} end,
+})
 
 
 end
