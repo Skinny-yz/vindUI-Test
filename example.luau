@@ -198,6 +198,7 @@ Guide:AddParagraph({Title = "Try the details", Text = "Resize the window, switch
 
 local Inputs = section(Tabs.Controls, "Essentials", "sliders-horizontal")
 Inputs:AddToggle({Text = "Enable feature", Flag = "DemoEnabled", Default = false})
+Inputs:AddCheckbox({Text = "Remember this option", Description = "Checkbox style with the same behavior as a toggle.", Flag = "RememberOption", Default = true})
 slider(Inputs, "Intensity", "Intensity", 50)
 Inputs:AddDropdown({Text = "Mode", Flag = "Mode", Options = {"Balanced", "Performance", "Quality"}, Default = "Balanced"})
 Inputs:AddTextbox({Text = "Profile name", Flag = "ProfileName", Default = "My workspace"})

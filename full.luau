@@ -585,12 +585,12 @@ end
 local Fonts = LoadFonts()
 
 NullUI.Theme = {
-	Background     = Color3.fromRGB(20, 22, 27),
-	Surface        = Color3.fromRGB(29, 32, 39),
-	Text           = Color3.fromRGB(234, 237, 244),
-	TextDim        = Color3.fromRGB(153, 161, 177),
-	Accent         = Color3.fromRGB(168, 183, 255),
-	Danger         = Color3.fromRGB(225, 125, 143),
+	Background     = Color3.fromRGB(17, 19, 24),
+	Surface        = Color3.fromRGB(26, 29, 37),
+	Text           = Color3.fromRGB(237, 240, 246),
+	TextDim        = Color3.fromRGB(154, 162, 178),
+	Accent         = Color3.fromRGB(168, 165, 232),
+	Danger         = Color3.fromRGB(220, 123, 139),
 
 	Font           = Fonts.SemiBold,
 	FontRegular    = Fonts.Regular,
@@ -607,29 +607,29 @@ NullUI.Theme = {
 local ThemeBindings = setmetatable({}, {__mode = "k"})
 local ThemeTweens = setmetatable({}, {__mode = "k"})
 local ThemePresets = {
- Dark = {{20,22,27},{29,32,39},{234,237,244},{153,161,177},{168,183,255}},
- Light = {{243,245,249},{230,234,241},{39,47,62},{113,124,145},{105,128,220}},
- Midnight = {{18,26,40},{29,40,59},{232,238,249},{151,169,198},{151,181,255}},
- Forest = {{22,34,29},{34,49,41},{232,241,235},{157,179,164},{145,207,168}},
+ Dark = {{17,19,24},{26,29,37},{237,240,246},{154,162,178},{168,165,232}},
+ Light = {{246,243,238},{235,230,222},{53,54,60},{130,126,120},{117,131,184}},
+ Midnight = {{16,21,33},{27,38,56},{233,238,249},{155,170,196},{133,169,217}},
+ Forest = {{19,27,24},{32,45,39},{233,240,234},{158,174,164},{155,197,166}},
 }
 local BaseThemeTokens = {"Background", "Surface", "Text", "TextDim", "Accent"}
 local function CompletePalette(base)
  local light = base.Background.R*.2126 + base.Background.G*.7152 + base.Background.B*.0722 > .5
  local accentLight = base.Accent.R*.2126 + base.Accent.G*.7152 + base.Accent.B*.0722 > .55
  local result = table.clone(base)
- result.Border = base.TextDim:Lerp(base.Surface, .52)
- result.Card = base.Surface:Lerp(base.Text, light and .075 or .045)
+ result.Border = base.TextDim:Lerp(base.Surface, .62)
+ result.Card = base.Surface:Lerp(base.Text, light and .10 or .16)
  result.ToggleOn = base.Accent
- result.ToggleOff = base.Surface:Lerp(base.TextDim, .18)
+ result.ToggleOff = base.Surface:Lerp(base.TextDim, .16)
  result.ToggleKnob = base.Text
  result.OnAccent = accentLight and Color3.fromRGB(18,22,28) or Color3.fromRGB(250,251,255)
  result.ToggleKnobOn = result.OnAccent
  result.SliderFill = base.Accent
  result.SliderKnob = base.Accent
- result.Info = light and Color3.fromRGB(35,99,190) or Color3.fromRGB(120,170,255)
- result.Success = light and Color3.fromRGB(28,123,70) or Color3.fromRGB(110,220,140)
- result.Warning = light and Color3.fromRGB(146,91,9) or Color3.fromRGB(255,190,90)
- result.Danger = light and Color3.fromRGB(185,48,61) or Color3.fromRGB(255,105,105)
+ result.Info = light and Color3.fromRGB(66,102,172) or Color3.fromRGB(143,181,231)
+ result.Success = light and Color3.fromRGB(55,126,91) or Color3.fromRGB(130,198,151)
+ result.Warning = light and Color3.fromRGB(147,104,43) or Color3.fromRGB(224,188,117)
+ result.Danger = light and Color3.fromRGB(174,78,96) or Color3.fromRGB(220,123,139)
  return result
 end
 for token, color in pairs(CompletePalette(NullUI.Theme)) do NullUI.Theme[token] = color end
@@ -2763,7 +2763,7 @@ function NullUI:CreateWindow(opts)
 
 	local tabIndicator = Instance.new("Frame")
 	tabIndicator.Name = "Indicator"
-	BindTheme(tabIndicator, "BackgroundColor3", "Card")
+	BindTheme(tabIndicator, "BackgroundColor3", "Accent")
 	tabIndicator.BackgroundTransparency = 1
 	tabIndicator.BorderSizePixel = 0
 	tabIndicator.ZIndex = Z.Window
@@ -3012,7 +3012,7 @@ function Window:_RefreshFooter()
 	end
 	local showProfile = not hasButtons and self._UserInfoOptions.Enabled ~= false
 	self._UserInfoFrame.Visible = showProfile
-	local reserve = (hasButtons and 44) or (showProfile and 64) or 0
+	local reserve = (hasButtons and 44) or (showProfile and 50) or 0
 	local size = UDim2.new(0, self._TabWidth or 130, 1, -(58 + NullUI.Theme.Margin + reserve))
 	self._tabBar.Size = size
 	self._tabIndicatorLayer.Size = size
@@ -3025,7 +3025,10 @@ function Window:SetTabWidth(value)
  self._sidebarDivider.Position = UDim2.fromOffset(margin + self._TabWidth + 14, 58)
  self._content.Position = UDim2.fromOffset(contentX, 54)
  self._content.Size = UDim2.new(1, -contentX - margin + 4, 1, -(54 + margin))
- if self._UserInfoFrame then self._UserInfoFrame.Size = UDim2.fromOffset(self._TabWidth, 54) end
+ if self._UserInfoFrame then
+  self._UserInfoFrame.Position = UDim2.new(0, margin + 5, 1, -margin)
+  self._UserInfoFrame.Size = UDim2.fromOffset(self._TabWidth - 10, 40)
+ end
  if self._dock then self._dock.Size = UDim2.new(0, self._TabWidth, 0, self._dock.Size.Y.Offset) end
  self:_RefreshFooter()
  for _, tab in ipairs(self._tabs) do if tab._updateTabHeight then tab._updateTabHeight() end end
@@ -3040,39 +3043,44 @@ function Window:SetUserInfo(options)
 	if not self._UserInfoFrame then
 		local frame = Instance.new("Frame")
 		frame.Name = "UserInfo"
-		frame.BackgroundTransparency = 1
+		BindTheme(frame, "BackgroundColor3", "Surface")
+		frame.BackgroundTransparency = 0.25
+		frame.BorderSizePixel = 0
 		frame.AnchorPoint = Vector2.new(0, 1)
-		frame.Position = UDim2.new(0, NullUI.Theme.Margin, 1, -NullUI.Theme.Margin)
-		frame.Size = UDim2.fromOffset(self._TabWidth or 130, 54)
+		frame.Position = UDim2.new(0, NullUI.Theme.Margin + 5, 1, -NullUI.Theme.Margin)
+		frame.Size = UDim2.fromOffset((self._TabWidth or 130) - 10, 40)
 		frame.ZIndex = Z.Content
 		frame.Parent = self._gui
+		Corner(frame, 11)
+		local frameStroke = Stroke(frame, NullUI.Theme.Border, 1, 0.78)
+		BindTheme(frameStroke, "Color", "Border")
 		local avatar = Instance.new("ImageLabel")
 		avatar.BackgroundTransparency = 1
-		avatar.Size = UDim2.fromOffset(40, 40)
-		avatar.Position = UDim2.fromOffset(0, 7)
+		avatar.Size = UDim2.fromOffset(28, 28)
+		avatar.Position = UDim2.fromOffset(6, 6)
 		avatar.ZIndex = Z.Content + 1
 		avatar.Parent = frame
-		Corner(avatar, 20)
-  local avatarOutline = Stroke(avatar, NullUI.Theme.TextDim, 0.8, 0.72)
+		Corner(avatar, 14)
+	  local avatarOutline = Stroke(avatar, NullUI.Theme.Accent, 1, 0.72)
   avatarOutline.Name = "AvatarOutline"
-  BindTheme(avatarOutline, "Color", "TextDim")
+	  BindTheme(avatarOutline, "Color", "Accent")
 		local name = Instance.new("TextLabel")
 		name.BackgroundTransparency = 1
 		name.FontFace = NullUI.Theme.Font
 		BindTheme(name, "TextColor3", "Text")
-		name.TextSize = 14
+		name.TextSize = 11.5
 		name.TextXAlignment = Enum.TextXAlignment.Left
 		name.TextTruncate = Enum.TextTruncate.AtEnd
-		name.Position = UDim2.fromOffset(48, 9)
-		name.Size = UDim2.new(1, -48, 0, 19)
+		name.Position = UDim2.fromOffset(41, 5)
+		name.Size = UDim2.new(1, -47, 0, 15)
 		name.ZIndex = Z.Content + 1
 		name.Parent = frame
 		local username = name:Clone()
 		username.FontFace = NullUI.Theme.FontRegular
 		BindTheme(username, "TextColor3", "TextDim")
-		username.TextSize = 12
-		username.Position = UDim2.fromOffset(48, 30)
-		username.Size = UDim2.new(1, -48, 0, 16)
+		username.TextSize = 10
+		username.Position = UDim2.fromOffset(41, 20)
+		username.Size = UDim2.new(1, -47, 0, 12)
 		username.Parent = frame
 		self._UserInfoFrame, self._UserAvatar, self._UserName, self._UserHandle = frame, avatar, name, username
 	end
@@ -3080,7 +3088,7 @@ function Window:SetUserInfo(options)
 	self._UserName.Text = anonymous and "Anonymous" or (settings.NameMode == "username" and LocalPlayer.Name or LocalPlayer.DisplayName)
 	self._UserHandle.Text = anonymous and "" or ("@" .. LocalPlayer.Name)
 	self._UserHandle.Visible = not anonymous
-	self._UserName.Position = UDim2.fromOffset(48, anonymous and 18 or 9)
+	self._UserName.Position = UDim2.fromOffset(41, anonymous and 12 or 5)
 	self._UserAvatarRevision = (self._UserAvatarRevision or 0) + 1
 	local revision = self._UserAvatarRevision
 	local image = tostring(settings.Avatar or "player")
@@ -3363,9 +3371,8 @@ function Window:AddPanelTab(opts)
 	}
 end
 
-local TRANSITION_EXIT  = 0.28
-local TRANSITION_GAP   = 0.06
-local TRANSITION_ENTER = 0.46
+local TRANSITION_EXIT  = 0.20
+local TRANSITION_ENTER = 0.30
 
 function Window:AddTab(nameOrOpts)
 	local opts = type(nameOrOpts) == "table" and nameOrOpts or { Name = nameOrOpts }
@@ -3581,6 +3588,13 @@ function Window:AddTab(nameOrOpts)
 		return (tabButton.AbsolutePosition.Y - self._tabBar.AbsolutePosition.Y) / GetUIScale()
 	end
 
+	local function syncIndicatorPosition()
+		if self._currentTab ~= tabObj then return end
+		if self._indicatorTween and self._indicatorTween.PlaybackState == Enum.PlaybackState.Playing then return end
+		self._tabIndicator.Size = UDim2.new(1, 0, 0, tabButton.Size.Y.Offset)
+		self._tabIndicator.Position = UDim2.new(0, 0, 0, indicatorY())
+	end
+
 	local function selectTab()
 		if tabObj._SidebarGroup then tabObj._SidebarGroup:SetCollapsed(false) end
 		self._tabIndicator.Visible = not hidden
@@ -3620,14 +3634,28 @@ function Window:AddTab(nameOrOpts)
 		if hidden then
 			Tween(self._tabIndicator, { BackgroundTransparency = 1 }, 0.15)
 		else
-			if self._indicatorTween then self._indicatorTween:Cancel() end
-   if not previousTab then
-    self._tabIndicator.Position = UDim2.new(0, 0, 0, indicatorY())
-   end
-   self._tabIndicator.BackgroundTransparency = 0.88
-   self._indicatorTween = Tween(self._tabIndicator, {
-				Position = UDim2.new(0, 0, 0, indicatorY()),
-			}, 0.38, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+			if self._indicatorTween then self._indicatorTween:Cancel(); self._indicatorTween = nil end
+			local targetPosition = UDim2.new(0, 0, 0, indicatorY())
+			local targetSize = UDim2.new(1, 0, 0, tabButton.Size.Y.Offset)
+			self._tabIndicator.BackgroundTransparency = 0.88
+			if previousTab then
+				self._indicatorTween = Tween(self._tabIndicator, {
+					Position = targetPosition,
+					Size = targetSize,
+				}, 0.34, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+				local indicatorTween = self._indicatorTween
+				indicatorTween.Completed:Connect(function(playbackState)
+					if playbackState ~= Enum.PlaybackState.Completed then return end
+					if self._tabSwitchToken ~= myToken or self._currentTab ~= tabObj then return end
+					self._indicatorTween = nil
+					syncIndicatorPosition()
+				end)
+			else
+				self._tabIndicator.Position = targetPosition
+				self._tabIndicator.Size = targetSize
+				self._tabIndicator.BackgroundTransparency = 1
+				Tween(self._tabIndicator, { BackgroundTransparency = 0.88 }, 0.2)
+			end
 		end
 
 		for _, t in pairs(self._tabs) do
@@ -3636,27 +3664,23 @@ function Window:AddTab(nameOrOpts)
 			end
 		end
 
-		local function playEnter()
-			if self._tabSwitchToken ~= myToken then return end
-			pageGroup.Visible = true
-					pageGroup.Position = UDim2.fromOffset(direction * 20, 0)
-			Tween(pageGroup, {
-				Position = UDim2.fromOffset(0, 0),
-			}, TRANSITION_ENTER, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
-		end
-
-		if previousTab and previousTab._group.Visible then
-			local g = previousTab._group
-			Tween(g, {
+		local outgoingGroup = previousTab and previousTab._group
+		local animateContent = outgoingGroup ~= nil and outgoingGroup.Visible
+		if animateContent then
+			Tween(outgoingGroup, {
 				Position = UDim2.fromOffset(-direction * 20, 0),
 			}, TRANSITION_EXIT, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
 			task.delay(TRANSITION_EXIT, function()
-				if self._tabSwitchToken ~= myToken then return end
-				if g then g.Visible = false end
-				task.delay(TRANSITION_GAP, playEnter)
+				if self._currentTab == previousTab then return end
+				outgoingGroup.Visible = false
+				outgoingGroup.Position = UDim2.fromOffset(0, 0)
 			end)
-		else
-			playEnter()
+		end
+
+		pageGroup.Position = animateContent and UDim2.fromOffset(direction * 20, 0) or UDim2.fromOffset(0, 0)
+		pageGroup.Visible = true
+		if animateContent then
+			Tween(pageGroup, { Position = UDim2.fromOffset(0, 0) }, TRANSITION_ENTER, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
 		end
 	end
 
@@ -3692,16 +3716,8 @@ function Window:AddTab(nameOrOpts)
 	tabObj.Hidden = hidden
 
 	if not hidden then
-  local lastIndicatorY
-  jan:Add(tabButton:GetPropertyChangedSignal("AbsolutePosition"):Connect(function()
-   if self._currentTab ~= tabObj then return end
-   local y = indicatorY()
-   if lastIndicatorY and math.abs(y - lastIndicatorY) < 0.01 then return end
-   lastIndicatorY = y
-   if self._indicatorTween then self._indicatorTween:Cancel(); self._indicatorTween = nil end
-   self._tabIndicator.BackgroundTransparency = 0.88
-   self._tabIndicator.Position = UDim2.new(0, 0, 0, y)
-  end))
+	  jan:Add(tabButton:GetPropertyChangedSignal("AbsolutePosition"):Connect(syncIndicatorPosition))
+	  jan:Add(self._tabBar:GetPropertyChangedSignal("CanvasPosition"):Connect(syncIndicatorPosition))
 
 		jan:Add(tabButton.MouseButton1Click:Connect(guardedSelect))
 
@@ -7075,6 +7091,132 @@ function Tab:AddToggle(opts)
 		OnChanged = function(_, fn) return signal.Connect(fn) end,
 		Destroy = function() signal.Clear(); card:Destroy() end,
 	}, "Toggle")
+end
+
+function Tab:AddCheckbox(opts)
+	opts = opts or {}
+	local state = opts.Default == true
+	local hasDesc = opts.Description and opts.Description ~= ""
+	local height = hasDesc and 56 or 44
+	local card = BaseCard(self._page, height)
+
+	local textX = AddLeadingIcon(card, opts.Icon, height)
+	AddTitleDesc(card, textX, 66, opts.Text or "Checkbox", opts.Description, height)
+	self._window:_RegisterSearchable(self, opts.Text or "Checkbox", card, opts.Icon)
+
+	local box = Instance.new("Frame")
+	box.Name = "Checkbox"
+	box.AnchorPoint = Vector2.new(1, 0.5)
+	box.Position = UDim2.new(1, -14, 0.5, 0)
+	box.Size = UDim2.fromOffset(18, 18)
+	BindTheme(box, "BackgroundColor3", state and "Accent" or "Card")
+	box.BackgroundTransparency = state and 0 or 0.9
+	box.BorderSizePixel = 0
+	box.ZIndex = Z.Content + 1
+	box.Parent = card
+	Corner(box, 5)
+
+	local boxStroke = Stroke(box, NullUI.Theme.Border, 1, state and 0.35 or 0.68)
+	BindTheme(boxStroke, "Color", "Border")
+
+	local checkScale = Instance.new("UIScale")
+	checkScale.Scale = 1
+	checkScale.Parent = box
+
+	local checkIcon = Instance.new("ImageLabel")
+	checkIcon.Name = "CheckIcon"
+	checkIcon.BackgroundTransparency = 1
+	checkIcon.Image = ResolveIcon("check")
+	BindTheme(checkIcon, "ImageColor3", "OnAccent")
+	checkIcon.ImageTransparency = state and 0 or 1
+	checkIcon.Size = UDim2.fromOffset(12, 12)
+	checkIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+	checkIcon.Position = UDim2.fromScale(0.5, 0.5)
+	checkIcon.ZIndex = Z.Content + 2
+	checkIcon.Parent = box
+
+	local click = Instance.new("TextButton")
+	click.Name = "CheckboxHitBox"
+	click.Text = ""
+	click.AutoButtonColor = false
+	click.BackgroundTransparency = 1
+	click.Size = UDim2.fromScale(1, 1)
+	click.ZIndex = Z.Content + 3
+	click.Parent = card
+
+	local function render(animated)
+		local boxColor = state and "Accent" or "Card"
+		local transparency = state and 0 or 0.9
+		local strokeTransparency = state and 0.35 or 0.68
+		BindTheme(box, "BackgroundColor3", boxColor)
+		BindTheme(boxStroke, "Color", "Border")
+		BindTheme(checkIcon, "ImageColor3", "OnAccent")
+		if animated == false then
+			box.BackgroundTransparency = transparency
+			boxStroke.Transparency = strokeTransparency
+			checkIcon.ImageTransparency = state and 0 or 1
+			checkScale.Scale = 1
+			return
+		end
+		Tween(box, {
+			BackgroundColor3 = ThemeValue(boxColor),
+			BackgroundTransparency = transparency,
+		}, 0.18, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+		Tween(boxStroke, { Transparency = strokeTransparency }, 0.18)
+		Tween(checkIcon, { ImageTransparency = state and 0 or 1 }, 0.14)
+		Tween(checkScale, { Scale = state and 1 or 0.92 }, 0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+		if not state then
+			task.delay(0.1, function()
+				if checkScale.Parent then Tween(checkScale, { Scale = 1 }, 0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out) end
+			end)
+		end
+	end
+
+	local signal = MakeSignal()
+	local function fireChanged(newState)
+		if opts.Callback then SpawnCallback(opts.Callback, newState) end
+		signal.Fire(newState)
+	end
+
+	local locked = opts.Locked == true
+	click.MouseButton1Click:Connect(function()
+		if locked then return end
+		state = not state
+		render(true)
+		fireChanged(state)
+	end)
+
+	card.MouseEnter:Connect(function()
+		if locked then return end
+		Tween(card, { BackgroundTransparency = 0.93 }, 0.15)
+		if not state then
+			Tween(box, { BackgroundTransparency = 0.82 }, 0.15)
+			Tween(boxStroke, { Transparency = 0.42 }, 0.15)
+		end
+	end)
+	card.MouseLeave:Connect(function()
+		Tween(card, { BackgroundTransparency = 0.96 }, 0.15)
+		if not state then
+			Tween(box, { BackgroundTransparency = 0.9 }, 0.15)
+			Tween(boxStroke, { Transparency = 0.68 }, 0.15)
+		end
+	end)
+
+	return RegisterFlag(opts, {
+		Instance = card,
+		Set = function(_, value, silent)
+			state = value == true
+			render(true)
+			if not silent then fireChanged(state) end
+		end,
+		Get = function() return state end,
+		SetLocked = function(_, value)
+			locked = value == true
+			card.BackgroundTransparency = locked and 0.98 or 0.96
+		end,
+		OnChanged = function(_, fn) return signal.Connect(fn) end,
+		Destroy = function() signal.Clear(); card:Destroy() end,
+	}, "Checkbox")
 end
 
 local ActiveSliderOwner = nil

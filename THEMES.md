@@ -2,7 +2,9 @@
 
 Os presets Dark, Light, Midnight e Forest agora incluem as cores de controles, bordas e estados. As mudancas sao aplicadas aos elementos abertos e aos criados depois, sem mudar os valores dos controles.
 
-As paletas usam fundos e superfícies mais suaves, com acentos menos agressivos. A aba selecionada também recebe uma pequena barra lateral na cor Accent.
+As quatro paletas têm identidades próprias: Dark usa grafite e lilás, Light usa tons de papel e azul, Midnight usa azul-noite e azul-claro, e Forest usa verde-pinho e sálvia. Superfícies, bordas e cores de estado acompanham cada preset.
+
+Ao trocar de aba, o destaque colorido desliza junto com a barrinha lateral; o conteúdo também entra com uma transição curta. O cartão do perfil no rodapé é compacto e acompanha o tema.
 
 ```lua
 VindUI:SetTheme("Midnight")
