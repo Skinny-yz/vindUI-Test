@@ -3254,30 +3254,18 @@ function Window:AddDockButton(opts)
 
 		local dock = Instance.new("Frame")
 		dock.Name = "Dock"
-		BindTheme(dock, "BackgroundColor3", "Surface")
-		dock.BackgroundTransparency = 0.28
+		dock.BackgroundTransparency = 1
 		dock.BorderSizePixel = 0
 		dock.AnchorPoint = Vector2.new(0, 1)
 		dock.Position = UDim2.new(0, margin, 1, -margin)
 		dock.Size = UDim2.new(0, self._TabWidth or 130, 0, DOCK_HEIGHT)
 		dock.ZIndex = Z.Content
 		dock.Parent = self._gui
-		Corner(dock, 11)
-
-		local dockStroke = Instance.new("UIStroke")
-		BindTheme(dockStroke, "Color", "Border")
-		dockStroke.Thickness = 1
-		dockStroke.Transparency = 0.48
-		dockStroke.Parent = dock
-
-		local dockPadding = Instance.new("UIPadding")
-		dockPadding.PaddingLeft = UDim.new(0, 6)
-		dockPadding.PaddingRight = UDim.new(0, 6)
-		dockPadding.Parent = dock
 
 		local dockLayout = Instance.new("UIListLayout")
 		dockLayout.FillDirection = Enum.FillDirection.Horizontal
-		dockLayout.Padding = UDim.new(0, 4)
+		dockLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		dockLayout.Padding = UDim.new(0, 6)
 		dockLayout.SortOrder = Enum.SortOrder.LayoutOrder
 		dockLayout.Parent = dock
 
@@ -3299,6 +3287,9 @@ function Window:AddDockButton(opts)
 	self:_RefreshFooter()
 	jan:Add(btn:GetPropertyChangedSignal("Visible"):Connect(function() self:_RefreshFooter() end))
 	Corner(btn, 8)
+	local btnStroke = Stroke(btn, NullUI.Theme.Border, 1, 0.72)
+	BindTheme(btnStroke, "Color", "Border")
+	btnStroke.Transparency = 0.72
 
 	local icon = Instance.new("ImageLabel")
 	icon.BackgroundTransparency = 1
@@ -3314,12 +3305,14 @@ function Window:AddDockButton(opts)
 
 	jan:Add(btn.MouseEnter:Connect(function()
 		if active then return end
-		Tween(btn, { BackgroundTransparency = 0.85 }, 0.12)
+		Tween(btn, { BackgroundTransparency = 0.88 }, 0.12)
+		Tween(btnStroke, { Transparency = 0.5 }, 0.12)
 		Tween(icon, { ImageColor3 = ThemeValue("Text") }, 0.12)
 	end))
 	jan:Add(btn.MouseLeave:Connect(function()
 		if active then return end
 		Tween(btn, { BackgroundTransparency = 0.95 }, 0.12)
+		Tween(btnStroke, { Transparency = 0.72 }, 0.12)
 		Tween(icon, { ImageColor3 = ThemeValue("TextDim") }, 0.12)
 	end))
 	jan:Add(btn.MouseButton1Click:Connect(function()
@@ -3331,7 +3324,8 @@ function Window:AddDockButton(opts)
 		Icon = icon,
 		SetActive = function(_, isActive)
 			active = isActive and true or false
-			Tween(btn, { BackgroundTransparency = active and 0.8 or 0.95 }, 0.12)
+			Tween(btn, { BackgroundTransparency = active and 0.88 or 0.95 }, 0.12)
+			Tween(btnStroke, { Transparency = active and 0.48 or 0.72 }, 0.12)
 			Tween(icon, { ImageColor3 = active and ThemeValue("Text") or ThemeValue("TextDim") }, 0.12)
 		end,
 	}
@@ -7666,18 +7660,20 @@ function Tab:AddDropdown(opts)
   fit.Parent = popupFrame
   local function centerDropdown()
    if not popupFrame then return end
-   local scale, view = math.max(GetUIScale(), 0.05), root.AbsoluteSize
-   local fitX = math.max(0.05, (view.X - 32) / (popupW * scale))
-   local fitY = math.max(0.05, (view.Y - 32) / (targetHeight * scale))
+   local view = root.AbsoluteSize
+   local safeMargin = 24
+   local fitX = math.max(0.05, (view.X - safeMargin * 2) / (popupW * math.max(GetUIScale(), 0.05)))
+   local fitY = math.max(0.05, (view.Y - safeMargin * 2) / (targetHeight * math.max(GetUIScale(), 0.05)))
    fit.Scale = math.min(1, fitX, fitY)
-   local halfW, halfH = popupW * scale * fit.Scale / 2, targetHeight * scale * fit.Scale / 2
+   local uiScale = math.max(GetUIScale(), 0.05)
+   local halfW, halfH = popupW * uiScale * fit.Scale / 2, targetHeight * uiScale * fit.Scale / 2
    local rootOrigin = root.AbsolutePosition
    local windowCenter = mainWindow.AbsolutePosition - rootOrigin + mainWindow.AbsoluteSize / 2
-   local minX, maxX = halfW + 16, math.max(halfW + 16, view.X - halfW - 16)
-   local minY, maxY = halfH + 16, math.max(halfH + 16, view.Y - halfH - 16)
+   local minX, maxX = halfW + safeMargin, math.max(halfW + safeMargin, view.X - halfW - safeMargin)
+   local minY, maxY = halfH + safeMargin, math.max(halfH + safeMargin, view.Y - halfH - safeMargin)
    local centerX = math.clamp(windowCenter.X, minX, maxX)
    local centerY = math.clamp(windowCenter.Y, minY, maxY)
-   popupFrame.Position = UDim2.fromOffset(centerX / scale, centerY / scale)
+   popupFrame.Position = UDim2.fromOffset(centerX / uiScale, centerY / uiScale)
   end
   centerDropdown()
   local title = Instance.new("TextLabel")
@@ -7765,8 +7761,8 @@ function Tab:AddDropdown(opts)
 		optionsHolder.Name = "Options"
 		optionsHolder.BackgroundTransparency = 1
 		optionsHolder.BorderSizePixel = 0
-		optionsHolder.Size = UDim2.new(1, -24, 1, -(124 + (isMulti and 42 or 0)))
-  optionsHolder.Position = UDim2.fromOffset(16, 114)
+		optionsHolder.Size = UDim2.new(1, -48, 1, -(124 + (isMulti and 42 or 0)))
+		optionsHolder.Position = UDim2.fromOffset(24, 114)
 		optionsHolder.ScrollingDirection = Enum.ScrollingDirection.Y
 		optionsHolder.ScrollBarThickness = 0
 		optionsHolder.AutomaticCanvasSize = Enum.AutomaticSize.Y
@@ -7798,7 +7794,7 @@ function Tab:AddDropdown(opts)
 			BindTheme(optBtn, "BackgroundColor3", "Accent")
 			optBtn.BackgroundTransparency = isOptionSelected(optionName) and 0.78 or 0.96
 			optBtn.BorderSizePixel = 0
-			optBtn.Size = UDim2.fromOffset(popupW - 32, rowH)
+			optBtn.Size = UDim2.new(1, 0, 0, rowH)
 			optBtn.LayoutOrder = i
 			optBtn.ZIndex = Z.Popup + 2
 			optBtn.Parent = optionsHolder
