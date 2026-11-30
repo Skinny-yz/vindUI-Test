@@ -7773,7 +7773,7 @@ function Tab:AddDropdown(opts)
 		local optPad = Instance.new("UIPadding")
 		optPad.PaddingTop = UDim.new(0, 6)
 		optPad.PaddingBottom = UDim.new(0, 6)
-		optPad.PaddingLeft = UDim.new(0, 0)
+		optPad.PaddingLeft = UDim.new(0, 8)
 		optPad.PaddingRight = UDim.new(0, 8)
 		optPad.Parent = optionsHolder
 
@@ -7795,8 +7795,8 @@ function Tab:AddDropdown(opts)
 			BindTheme(optBtn, "BackgroundColor3", "Accent")
 			optBtn.BackgroundTransparency = isOptionSelected(optionName) and 0.78 or 0.96
 			optBtn.BorderSizePixel = 0
-			-- Keep the row corners inside the scroll viewport and clear of its thumb.
-			optBtn.Size = UDim2.new(1, -16, 0, rowH)
+			-- Symmetric inner padding keeps both corners visible and clears the scroll thumb.
+			optBtn.Size = UDim2.new(1, 0, 0, rowH)
 			optBtn.LayoutOrder = i
 			optBtn.ZIndex = Z.Popup + 2
 			optBtn.Parent = optionsHolder
