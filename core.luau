@@ -7761,8 +7761,8 @@ function Tab:AddDropdown(opts)
 		optionsHolder.Name = "Options"
 		optionsHolder.BackgroundTransparency = 1
 		optionsHolder.BorderSizePixel = 0
-		optionsHolder.Size = UDim2.new(1, -48, 1, -(124 + (isMulti and 42 or 0)))
-		optionsHolder.Position = UDim2.fromOffset(24, 114)
+		optionsHolder.Size = UDim2.new(1, -32, 1, -(124 + (isMulti and 42 or 0)))
+		optionsHolder.Position = UDim2.fromOffset(16, 114)
 		optionsHolder.ScrollingDirection = Enum.ScrollingDirection.Y
 		optionsHolder.ScrollBarThickness = 0
 		optionsHolder.AutomaticCanvasSize = Enum.AutomaticSize.Y
@@ -7779,6 +7779,7 @@ function Tab:AddDropdown(opts)
 
 		local optLayout = Instance.new("UIListLayout")
 		optLayout.Padding = UDim.new(0, 6)
+		optLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 		optLayout.SortOrder = Enum.SortOrder.LayoutOrder
 		optLayout.Parent = optionsHolder
 
@@ -7794,7 +7795,8 @@ function Tab:AddDropdown(opts)
 			BindTheme(optBtn, "BackgroundColor3", "Accent")
 			optBtn.BackgroundTransparency = isOptionSelected(optionName) and 0.78 or 0.96
 			optBtn.BorderSizePixel = 0
-			optBtn.Size = UDim2.new(1, 0, 0, rowH)
+			-- Keep the row corners inside the scroll viewport and clear of its thumb.
+			optBtn.Size = UDim2.new(1, -16, 0, rowH)
 			optBtn.LayoutOrder = i
 			optBtn.ZIndex = Z.Popup + 2
 			optBtn.Parent = optionsHolder

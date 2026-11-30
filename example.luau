@@ -96,8 +96,22 @@ local function addLazyPanel(name, icon, createPanel)
 				panel = createPanel(function(open)
 					if dockButton then dockButton:SetActive(open) end
 				end)
+				-- Some panel builders select their hidden tab during setup. Open()
+				-- is idempotent, while Toggle() could immediately close that first open.
+				if panel and panel.Open then
+					panel:Open()
+				elseif panel and panel.Toggle then
+					panel:Toggle()
+				end
+				return
 			end
-			panel:Toggle()
+			if panel.IsOpen and panel:IsOpen() then
+				panel:Close()
+			elseif panel.Open then
+				panel:Open()
+			elseif panel.Toggle then
+				panel:Toggle()
+			end
 		end,
 	})
 end
