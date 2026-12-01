@@ -432,6 +432,7 @@ local fn_readfile    = hasFn("readfile")
 local fn_delfile     = hasFn("delfile")
 local fn_listfiles   = hasFn("listfiles")
 local fn_customasset = hasFn("getcustomasset") or hasFn("getsynasset")
+local fn_http_request = hasFn("request") or hasFn("http_request")
 
 local function EnsureAssetsFolder()
 	if not (fn_isfolder and fn_makefolder) then return false end
@@ -686,10 +687,21 @@ local ThemePresets = {
  Mint = {{19,29,28},{29,44,42},{232,244,240},{154,180,173},{116,196,169}},
 }
 local ThemePresetNames = {"Dark", "Light", "Midnight", "Forest", "Ocean", "Sakura", "Amethyst", "Amber", "Nord", "Mint"}
+local CustomThemes = {}
 function NullUI:GetThemes()
-	return table.clone(ThemePresetNames)
+	local names = table.clone(ThemePresetNames)
+	for name in pairs(CustomThemes) do table.insert(names, name) end
+	table.sort(names, function(a, b)
+		local ai, bi = table.find(ThemePresetNames, a), table.find(ThemePresetNames, b)
+		if ai and bi then return ai < bi end
+		if ai then return true end
+		if bi then return false end
+		return string.lower(a) < string.lower(b)
+	end)
+	return names
 end
 local BaseThemeTokens = {"Background", "Surface", "Text", "TextDim", "Accent"}
+local CustomThemePath = ASSETS_FOLDER .. "/themes.json"
 local function CompletePalette(base)
  local light = base.Background.R*.2126 + base.Background.G*.7152 + base.Background.B*.0722 > .5
  local accentLight = base.Accent.R*.2126 + base.Accent.G*.7152 + base.Accent.B*.0722 > .55
@@ -710,6 +722,69 @@ local function CompletePalette(base)
  return result
 end
 for token, color in pairs(CompletePalette(NullUI.Theme)) do NullUI.Theme[token] = color end
+local function ColorToRGB(color)
+	return {math.floor(color.R * 255 + 0.5), math.floor(color.G * 255 + 0.5), math.floor(color.B * 255 + 0.5)}
+end
+local function RGBToColor(value)
+	if type(value) ~= "table" or #value < 3 then return nil end
+	local r, g, b = tonumber(value[1]), tonumber(value[2]), tonumber(value[3])
+	if not (r and g and b) then return nil end
+	return Color3.fromRGB(math.clamp(r, 0, 255), math.clamp(g, 0, 255), math.clamp(b, 0, 255))
+end
+local function LoadCustomThemes()
+	if not fn_readfile then return end
+	local ok, raw = pcall(fn_readfile, CustomThemePath)
+	if not ok or type(raw) ~= "string" then return end
+	local decodedOk, decoded = pcall(function() return HttpService:JSONDecode(raw) end)
+	if not decodedOk or type(decoded) ~= "table" then return end
+	for name, palette in pairs(decoded) do
+		if type(name) == "string" and name ~= "" and type(palette) == "table" and not ThemePresets[name] then
+			local clean = {}
+			for token, rgb in pairs(palette) do
+				if typeof(NullUI.Theme[token]) == "Color3" then
+					local color = RGBToColor(rgb)
+					if color then clean[token] = color end
+				end
+			end
+			if next(clean) then CustomThemes[name] = clean end
+		end
+	end
+end
+local function PersistCustomThemes()
+	if not fn_writefile then return false end
+	local encoded = {}
+	for name, palette in pairs(CustomThemes) do
+		encoded[name] = {}
+		for token, color in pairs(palette) do encoded[name][token] = ColorToRGB(color) end
+	end
+	local ok = pcall(function()
+		EnsureAssetsFolder()
+		fn_writefile(CustomThemePath, HttpService:JSONEncode(encoded))
+	end)
+	return ok
+end
+LoadCustomThemes()
+function NullUI:SaveTheme(name)
+	name = tostring(name or ""):match("^%s*(.-)%s*$")
+	assert(name ~= "", "Theme name cannot be empty")
+	assert(#name <= 32, "Theme name must be 32 characters or less")
+	assert(not ThemePresets[name], "Choose a different name; this preset already exists")
+	local palette = {}
+	for token, color in pairs(self.Theme) do
+		if typeof(color) == "Color3" then palette[token] = color end
+	end
+	CustomThemes[name] = palette
+	local saved = PersistCustomThemes()
+	self._ThemeName = name
+	return saved, saved and "Theme saved" or "Theme is available until this session ends; file saving is unavailable", name
+end
+function NullUI:DeleteTheme(name)
+	if not CustomThemes[name] then return false end
+	CustomThemes[name] = nil
+	PersistCustomThemes()
+	if self._ThemeName == name then self:SetTheme("Dark") end
+	return true
+end
 local function ThemeValue(token)
  return {_ThemeToken = token}
 end
@@ -726,10 +801,19 @@ end
 function NullUI:SetTheme(value)
  local colors
  if type(value) == "string" then
-  assert(ThemePresets[value], "Unknown theme: " .. value)
-  local base = {}
-  for i, token in ipairs(BaseThemeTokens) do base[token] = Color3.fromRGB(table.unpack(ThemePresets[value][i])) end
-  colors = CompletePalette(base)
+  if ThemePresets[value] then
+   local base = {}
+   for i, token in ipairs(BaseThemeTokens) do base[token] = Color3.fromRGB(table.unpack(ThemePresets[value][i])) end
+   colors = CompletePalette(base)
+  elseif CustomThemes[value] then
+   local saved = CustomThemes[value]
+   local base = {}
+   for _, token in ipairs(BaseThemeTokens) do base[token] = saved[token] or self.Theme[token] end
+   colors = CompletePalette(base)
+   for token, color in pairs(saved) do colors[token] = color end
+  else
+   error("Unknown theme: " .. value, 2)
+  end
   self._ThemeName = value
  else
   assert(type(value) == "table", "Theme must be a name or color table")
@@ -11175,6 +11259,65 @@ function Window:SetBackground(options)
 	return self
 end
 
+function Window:SetBackgroundFromUrl(url, options)
+	url = tostring(url or ""):match("^%s*(.-)%s*$")
+	options = options or {}
+	if url == "" then return false, "Paste an image URL first" end
+	if url:match("^%d+$") or url:match("^rbxassetid://%d+$") then
+		self:SetBackground({Image = url, Transparency = options.Transparency})
+		return true
+	end
+	if not url:match("^https://") then return false, "Use an HTTPS image URL" end
+	if not (fn_customasset and fn_writefile) then
+		return false, "This executor needs getcustomasset/getsynasset and writefile for web URLs; Roblox asset IDs work without them"
+	end
+	local body
+	local ok, err = pcall(function()
+		if fn_http_request then
+			local response = fn_http_request({
+				Url = url,
+				Method = "GET",
+				Headers = {
+					["User-Agent"] = "Mozilla/5.0",
+					Accept = "image/*,*/*;q=0.8",
+					Referer = "https://www.pinterest.com/",
+				},
+			})
+			if type(response) ~= "table" or response.Success == false or (tonumber(response.StatusCode) and tonumber(response.StatusCode) >= 400) then
+				error("The image URL could not be downloaded")
+			end
+			body = response.Body
+		else
+			body = game:HttpGet(url)
+		end
+	end)
+	if not ok then return false, tostring(err) end
+	if type(body) ~= "string" or #body == 0 or #body > 12 * 1024 * 1024 then
+		return false, "Image is empty or larger than 12 MB"
+	end
+	local extension
+	if body:sub(1, 8) == "\137PNG\13\10\26\10" then
+		extension = "png"
+	elseif body:sub(1, 3) == "\255\216\255" then
+		extension = "jpg"
+	else
+		return false, "URL must return a direct PNG or JPG image"
+	end
+	local hash = 2166136261
+	for i = 1, #url do hash = bit32.bxor(hash, string.byte(url, i)); hash = (hash * 16777619) % 4294967296 end
+	local path = ASSETS_FOLDER .. "/background_" .. tostring(hash) .. "." .. extension
+	local writeOk, writeErr = pcall(function()
+		EnsureAssetsFolder()
+		fn_writefile(path, body)
+	end)
+	if not writeOk then return false, "Could not save the image: " .. tostring(writeErr) end
+	local assetOk, asset = pcall(fn_customasset, path)
+	if not assetOk or type(asset) ~= "string" then return false, "Executor could not load the downloaded image" end
+	self:SetBackground({Image = asset, Transparency = options.Transparency})
+	self._BackgroundOptions.Url = url
+	return true
+end
+
 function Window:SetBackgroundTransparency(value)
  self._BackgroundTransparency = math.clamp(tonumber(value) or 0.15, 0, 1)
  self._gui.BackgroundTransparency = self._BackgroundTransparency
@@ -11191,7 +11334,7 @@ function Window:AddAppearanceTab(options)
 	themeSection:AddDropdown({Text = "Font family", Options = NullUI:GetFonts(), Default = NullUI._FontName or "Figtree", Callback = function(name)
 		NullUI:SetFont(name)
 	end})
-	themeSection:AddDropdown({Text = "Theme", Options = NullUI:GetThemes(), Default = NullUI._ThemeName or "Dark", Callback = function(name)
+	local themeDropdown = themeSection:AddDropdown({Text = "Theme", Options = NullUI:GetThemes(), Default = NullUI._ThemeName or "Dark", Callback = function(name)
 		NullUI:SetTheme(name)
 		for token, picker in pairs(pickers) do picker:Set(NullUI.Theme[token], true) end
 	end})
@@ -11199,6 +11342,18 @@ function Window:AddAppearanceTab(options)
 		local token = entry[1]
 		pickers[token] = themeSection:AddColorPicker({Text = entry[2], Default = NullUI.Theme[token], Callback = function(color) NullUI:SetTheme({[token] = color}) end})
 	end
+	local themeName = "My Theme"
+	themeSection:AddTextbox({Text = "Custom theme name", Placeholder = "Type a name to save", Default = "", Callback = function(value) themeName = value end})
+	themeSection:AddButton({Text = "Save current theme", Callback = function()
+		local ok, saved, detail, savedName = pcall(function()
+			local persisted, note, normalizedName = NullUI:SaveTheme(themeName)
+			themeDropdown:Refresh(NullUI:GetThemes())
+			themeDropdown:Set(normalizedName, true)
+			return persisted, note, normalizedName
+		end)
+		if ok then NullUI:Notify({Title = "Custom theme", Text = saved and "Theme saved for future sessions" or tostring(detail), Type = saved and "success" or "warning"})
+		else NullUI:Notify({Title = "Custom theme", Text = tostring(saved), Type = "error"}) end
+	end})
 	local opacitySection = tab:AddCollapsibleSection({Title = "Window background", Icon = "Lucide:blend"})
  opacitySection:AddSlider({Text = "Background transparency", Description = "0 = opaque, 100 = transparent", Min = 0, Max = 100, Default = (self._BackgroundTransparency or 0.15) * 100,
   Callback = function(value) self:SetBackgroundTransparency(value / 100) end})
@@ -11212,7 +11367,13 @@ function Window:AddAppearanceTab(options)
  sizing:AddDropdown({Text = "Density", Options = {"comfortable","compact"}, Default = NullUI:GetDensity(), Callback = function(value) NullUI:SetDensity(value) end})
  sizing:AddButton({Text = "Reset window layout", Callback = function() self:ResetLayout() end})
  local imageSection = tab:AddCollapsibleSection({Title = "Background image"})
-	imageSection:AddTextbox({Text = "Image", Description = "Numeric ID or rbxassetid://...", Default = "", Callback = function(value) self:SetBackground({Image = value}) end})
+	imageSection:AddTextbox({Text = "Roblox image asset", Description = "Numeric ID or rbxassetid://...", Default = "", Callback = function(value) self:SetBackground({Image = value}) end})
+	local backgroundUrl = ""
+	imageSection:AddTextbox({Text = "Image URL", Description = "Direct HTTPS link to a PNG or JPG", Placeholder = "https://.../image.png", Default = "", Callback = function(value) backgroundUrl = value end})
+	imageSection:AddButton({Text = "Load image URL", Callback = function()
+		local ok, message = self:SetBackgroundFromUrl(backgroundUrl)
+		NullUI:Notify({Title = "Background image", Text = ok and "Image loaded" or tostring(message), Type = ok and "success" or "error"})
+	end})
 	imageSection:AddSlider({Text = "Transparency", Min = 0, Max = 100, Default = 70, Callback = function(value) self:SetBackground({Transparency = value / 100}) end})
 	imageSection:AddButton({Text = "Remove image", Callback = function() self:SetBackground({Image = ""}) end})
 	local effects = tab:AddCollapsibleSection({Title = "Effects"})

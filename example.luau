@@ -3,8 +3,9 @@ local Players = game:GetService("Players")
 local LocalPlayer = Players.LocalPlayer
 
 getgenv().CONFIG = {
-    Theme = "Dark", -- Dark, Light, Midnight, Forest, Ocean, Sakura, Amethyst, Amber, Nord, Mint
+    Theme = "Dark", -- Built-in name or a custom theme saved earlier in Appearance, e.g. "My Green"
     Font = "Figtree", -- Figtree, Inter (if available), Gotham, Roboto, Nunito, Source Sans, Ubuntu, Roboto Condensed, Builder Sans, Merriweather, Arial, Code
+    BackgroundUrl = "https://i.pinimg.com/736x/65/ee/ff/65eeff4c209bf9c7badcd8a688136363.jpg", -- Optional direct HTTPS PNG/JPG URL. Roblox asset IDs work without executor file support.
     -- Optional startup intro. Set Enabled = false to skip it completely.
     Intro = {
         Enabled = true,
@@ -64,6 +65,15 @@ local Window = VindUI:CreateWindow({
 	TabWidth = 145,
 	TabScrollbar = true, -- false hides the sidebar scrollbar; scrolling stays enabled
 })
+
+if getgenv().CONFIG.BackgroundUrl ~= "" then
+	task.spawn(function()
+		local ok, message = Window:SetBackgroundFromUrl(getgenv().CONFIG.BackgroundUrl, {Transparency = 0.7})
+		if not ok then
+			VindUI:Notify({Title = "Background image", Text = tostring(message), Type = "warning"})
+		end
+	end)
+end
 
 VindUI:Notify({
 	Title = "Vind Ui Reborn",

@@ -27,6 +27,16 @@ VindUI:SetTheme({ToggleOn = Color3.fromRGB(90, 180, 255)})
 
 Ao fornecer cores base (Background, Surface, Text, TextDim, Accent), a paleta derivada e recalculada. Overrides passados na mesma tabela prevalecem. Escolher um preset restaura a paleta inteira.
 
+Na aba Appearance, ajuste as cores e use **Custom theme name** + **Save current theme** para guardar sua paleta. O tema salvo aparece no seletor e fica em `NullUI/Assets/themes.json` quando o executor permite gravar arquivos. Para abrir a interface já com ele, salve uma vez, depois mude `CONFIG.Theme` no começo do example para o mesmo nome (por exemplo `Theme = "My Green"`) e execute o script. Os temas locais são lidos quando a biblioteca inicia, antes de `SetTheme` e da criação da janela. Também dá para salvar e trocar temas pelo código:
+
+```lua
+VindUI:SetTheme({Accent = Color3.fromRGB(90, 190, 150)})
+VindUI:SaveTheme("My Green")
+VindUI:SetTheme("My Green")
+```
+
+Use `Window:SetBackgroundFromUrl("https://site/image.png")` para carregar um link direto HTTPS de PNG/JPG, como um endereço `i.pinimg.com/...jpg`. Para URLs externas, o executor precisa oferecer `getcustomasset` ou `getsynasset`, `writefile` e uma função HTTP (`request`/`http_request` ou `game:HttpGet`). O host ainda pode bloquear downloads feitos por executores; se isso acontecer, use um Roblox image asset ID. Links comuns da web precisam ser baixados como asset local pelo executor.
+
 Instalacao: substitua core.luau, full.luau, integrations.luau e example.luau. Atualize tambem modules, package.json, build.mjs e os testes para manter os fontes sincronizados. Mescle as pastas, mantendo seus outros arquivos.
 
 Validacao: npm run test:ui passa para compilacao, temas em core/full, notificacoes existentes, construcao de paineis, estados de toggles, customizacao, intro, callbacks e escala. O antigo smoke test tem uma falha preexistente, reproduzida na versao original. Nao houve validacao visual desta revisao dentro do Roblox.
