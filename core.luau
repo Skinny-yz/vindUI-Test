@@ -18,6 +18,7 @@ NullUI.__index = NullUI
 NullUI.Version = "2.9.0-modular"
 NullUI.Flags = {}
 NullUI._Windows = {}
+NullUI._InteractionActive = false
 
 local function GetGlobalTable()
 	local ok, g = pcall(function()
@@ -835,16 +836,37 @@ local function GlassLayer(parent, radius, transparency)
 	return glass
 end
 
+local PropertyObservers = setmetatable({}, {__mode = "k"})
+local function FlushInteractionObservers()
+	for owner in pairs(PropertyObservers) do
+		if not owner._dead and owner._ResizePending then
+			owner._ResizePending = nil
+			ScheduleUI(owner, function()
+				if not owner._dead then owner._ResizeCallback() end
+			end)
+		end
+	end
+end
+
 local function ObserveProperties(targets, callback)
 	local owner = Janitor.new()
+	owner._ResizeCallback = callback
+	PropertyObservers[owner] = true
 	local function schedule()
 		if owner._dead then return end
+		if NullUI._InteractionActive then
+			owner._ResizePending = true
+			return
+		end
 		ScheduleUI(owner, function() if not owner._dead then callback() end end)
 	end
 	for _, target in ipairs(targets) do
 		for i = 2, #target do owner:Add(target[1]:GetPropertyChangedSignal(target[i]):Connect(schedule)) end
 	end
-	owner:Add(function() UIJobs[owner] = nil end)
+	owner:Add(function()
+		UIJobs[owner] = nil
+		PropertyObservers[owner] = nil
+	end)
 	owner.Disconnect = owner.Destroy
 	schedule()
 	return owner
@@ -2332,6 +2354,8 @@ function NullUI:Modal(opts)
 	return { Close = close }
 end
 
+local DRAG_SMOOTH_SPEED = 48
+
 local function SetupSmoothDrag(frame, handle, janitor, onInteraction)
 	handle = handle or frame
 
@@ -2339,8 +2363,11 @@ local function SetupSmoothDrag(frame, handle, janitor, onInteraction)
 	if detector then detector.Enabled = false end
 
 	local dragging = false
+	local settling = false
 	local mouseOffset = Vector2.zero
 	local activeInput = nil
+	local targetPosition
+	local dragRenderConnection
 
 	local function frameOffset()
 		local pos = frame.Position
@@ -2372,9 +2399,39 @@ local function SetupSmoothDrag(frame, handle, janitor, onInteraction)
 	end
 
 	local api = {}
+	local function writePosition(position)
+		local scale = GetUIScale()
+		local value = UDim2.fromOffset(math.round(position.X / scale), math.round(position.Y / scale))
+		if frame.Position ~= value then frame.Position = value end
+	end
+
+	local function stopDrag()
+		if dragRenderConnection then dragRenderConnection:Disconnect(); dragRenderConnection = nil end
+		NullUI._InteractionActive = false
+		FlushInteractionObservers()
+		if onInteraction then onInteraction(false) end
+	end
+
+	local function updateDrag(dt)
+		if not frame.Parent then
+			dragging = false
+			settling = false
+			stopDrag()
+			return
+		end
+		local alpha = 1 - math.exp(-DRAG_SMOOTH_SPEED * dt)
+		currentPosition = currentPosition:Lerp(targetPosition, alpha)
+		if not dragging and (currentPosition - targetPosition).Magnitude < 0.5 then
+			currentPosition = targetPosition
+			settling = false
+		end
+		writePosition(currentPosition)
+		if not dragging and not settling then stopDrag() end
+	end
 
 	function api.Sync()
 		currentPosition = frameOffset()
+		targetPosition = currentPosition
 	end
 
 	janitor:Add(handle.InputBegan:Connect(function(input)
@@ -2384,10 +2441,16 @@ local function SetupSmoothDrag(frame, handle, janitor, onInteraction)
 		end
 		if dragging then return end
 		dragging = true
+		settling = false
+		NullUI._InteractionActive = true
 		activeInput = input
 		currentPosition = frameOffset()
+		targetPosition = currentPosition
 		mouseOffset = Vector2.new(input.Position.X, input.Position.Y) - currentPosition
 		if onInteraction then onInteraction(true) end
+		if not dragRenderConnection then
+			dragRenderConnection = RunService.RenderStepped:Connect(updateDrag)
+		end
 	end))
 
 	janitor:Add(UserInputService.InputChanged:Connect(function(input)
@@ -2400,15 +2463,9 @@ local function SetupSmoothDrag(frame, handle, janitor, onInteraction)
 			and activeInput and input ~= activeInput then
 			return
 		end
-		currentPosition = clampToScreen(
+		targetPosition = clampToScreen(
 			Vector2.new(input.Position.X, input.Position.Y) - mouseOffset
 		)
-		local scale = GetUIScale()
-		local position = UDim2.fromOffset(
-			math.round(currentPosition.X / scale),
-			math.round(currentPosition.Y / scale)
-		)
-		if frame.Position ~= position then frame.Position = position end
 	end))
 
 	janitor:Add(UserInputService.InputEnded:Connect(function(input)
@@ -2417,9 +2474,13 @@ local function SetupSmoothDrag(frame, handle, janitor, onInteraction)
 				and input.UserInputType == Enum.UserInputType.MouseButton1) then
 			dragging = false
 			activeInput = nil
-			if onInteraction then onInteraction(false) end
+			settling = (currentPosition - targetPosition).Magnitude >= 0.5
+			if not settling then stopDrag() end
 		end
 	end))
+	janitor:Add(function()
+		if dragRenderConnection then dragRenderConnection:Disconnect(); dragRenderConnection = nil end
+	end)
 
 	return api
 end
@@ -2431,7 +2492,7 @@ local function SetupResize(frame, handle, janitor, opts, onInteraction)
 
 	local resizing = false
 	local pendingPosition
-	local startSize, startTopLeft, startInput, activeInput
+	local startSize, startTopLeft, startInput, startAnchor, activeInput
 	local resizeRenderConnection
 
 	local function applyResize()
@@ -2447,11 +2508,6 @@ local function SetupResize(frame, handle, janitor, opts, onInteraction)
 
 		local s = GetUIScale()
 		frame.Size = UDim2.fromOffset(math.round(newW / s), math.round(newH / s))
-
-		local centerX = startTopLeft.X + newW / 2
-		local centerY = startTopLeft.Y + newH / 2
-		frame.Position = UDim2.fromOffset(math.round(centerX / s), math.round(centerY / s))
-
 	end
 
 	janitor:Add(handle.InputBegan:Connect(function(input)
@@ -2461,16 +2517,36 @@ local function SetupResize(frame, handle, janitor, opts, onInteraction)
 		end
 		if resizing then return end
 		resizing = true
+		NullUI._InteractionActive = true
 		activeInput = input
 		pendingPosition = nil
 		startSize = frame.AbsoluteSize
 		startTopLeft = frame.AbsolutePosition
 		startInput = Vector2.new(input.Position.X, input.Position.Y)
+		startAnchor = frame.AnchorPoint
+		local scale = GetUIScale()
 		if onInteraction then onInteraction(true) end
+		frame.AnchorPoint = Vector2.zero
+		frame.Position = UDim2.fromOffset(math.round(startTopLeft.X / scale), math.round(startTopLeft.Y / scale))
 		resizeRenderConnection = RunService.RenderStepped:Connect(applyResize)
 	end))
 	janitor:Add(function()
 		if resizeRenderConnection then resizeRenderConnection:Disconnect(); resizeRenderConnection = nil end
+		if resizing then
+			resizing = false
+			if frame.Parent then
+				local scale = GetUIScale()
+				local size = frame.AbsoluteSize
+				frame.AnchorPoint = startAnchor
+				frame.Position = UDim2.fromOffset(
+					math.round((startTopLeft.X + size.X * startAnchor.X) / scale),
+					math.round((startTopLeft.Y + size.Y * startAnchor.Y) / scale)
+				)
+			end
+			NullUI._InteractionActive = false
+			FlushInteractionObservers()
+			if onInteraction then onInteraction(false) end
+		end
 	end)
 
 	janitor:Add(UserInputService.InputChanged:Connect(function(input)
@@ -2488,8 +2564,17 @@ local function SetupResize(frame, handle, janitor, opts, onInteraction)
 			pendingPosition = input.Position
 			applyResize()
 			if resizeRenderConnection then resizeRenderConnection:Disconnect(); resizeRenderConnection = nil end
+			local scale = GetUIScale()
+			local size = frame.AbsoluteSize
+			frame.AnchorPoint = startAnchor
+			frame.Position = UDim2.fromOffset(
+				math.round((startTopLeft.X + size.X * startAnchor.X) / scale),
+				math.round((startTopLeft.Y + size.Y * startAnchor.Y) / scale)
+			)
 			resizing = false
 			activeInput = nil
+			NullUI._InteractionActive = false
+			FlushInteractionObservers()
 			if onInteraction then onInteraction(false) end
 			if onResize then onResize(frame.Size, true) end
 		end
@@ -2968,6 +3053,8 @@ function NullUI:CreateWindow(opts)
 
 	table.insert(NullUI._Windows, self)
 	local function setManipulating(active)
+		NullUI._InteractionActive = active
+		if not active then FlushInteractionObservers() end
 		if self._acrylic and self._acrylic.SetSuspended then
 			self._acrylic:SetSuspended(active)
 		end
@@ -3750,7 +3837,7 @@ function Window:AddTab(nameOrOpts)
 	tabObj.Hidden = hidden
 
 	if not hidden then
-	  jan:Add(tabButton:GetPropertyChangedSignal("AbsolutePosition"):Connect(syncIndicatorPosition))
+	  jan:Add(ObserveProperties({{tabButton, "AbsolutePosition"}}, syncIndicatorPosition))
 	  jan:Add(self._tabBar:GetPropertyChangedSignal("CanvasPosition"):Connect(syncIndicatorPosition))
 
 		jan:Add(tabButton.MouseButton1Click:Connect(guardedSelect))
@@ -4822,12 +4909,7 @@ function Tab:AddSubTab(nameOrOpts)
 
 	self._subTabs[idx] = sub
 
-	jan:Add(btn:GetPropertyChangedSignal("AbsolutePosition"):Connect(function()
-		if self.SelectedSubTab == idx then
-			self._syncSubIndicator(false)
-		end
-	end))
-	jan:Add(btn:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+	jan:Add(ObserveProperties({{btn, "AbsolutePosition", "AbsoluteSize"}}, function()
 		if self.SelectedSubTab == idx then
 			self._syncSubIndicator(false)
 		end
@@ -5674,7 +5756,7 @@ function Tab:AddButtonGroup(opts)
 			if entry.Icon then entry.Icon.Position = UDim2.new(0, left, 0.5, 0) end
 		end
 	end
-	jan:Add(group:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout))
+	jan:Add(ObserveProperties({{group, "AbsoluteSize", "Visible"}}, layout))
 	jan:Add(group.Destroying:Connect(function() jan:Destroy() end))
 	layout()
 	return {
@@ -10708,7 +10790,7 @@ local function AnimateCollapsibleBody(body, chevron, janitor)
   end)
   heightTween:Play()
  end
- janitor:Add(body:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+	janitor:Add(ObserveProperties({{body, "AbsoluteSize"}}, function()
   if disposed then return end
   local height = collapsed and 0 or math.max(0, body.AbsoluteSize.Y / GetUIScale())
   if math.abs(height - targetHeight) < 0.5 then return end
