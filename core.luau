@@ -275,6 +275,10 @@ local function CreateWindowAcrylic(guiObject)
 
 	function controller:Update()
 		if self.Destroyed then return end
+		if self.Suspended then
+			self.Part.Transparency = 1
+			return
+		end
 		local camera = workspace.CurrentCamera
 		local gui = self.Gui
 		if not camera or not gui or not gui.Parent then
@@ -335,6 +339,18 @@ local function CreateWindowAcrylic(guiObject)
   self._projection = {Camera = camera, Size = size, Position = gui.AbsolutePosition,
    Viewport = camera.ViewportSize, Fov = camera.FieldOfView,
    LocalFrame = renderPose:ToObjectSpace(self.Part.CFrame)}
+	end
+
+	function controller:SetSuspended(suspended)
+		if self.Destroyed then return end
+		self.Suspended = suspended == true
+		if self.Suspended then
+			self._lastGeometry = nil
+			self._projection = nil
+			self.Part.Transparency = 1
+		else
+			self:Update()
+		end
 	end
 
 	function controller:Destroy()
@@ -736,6 +752,18 @@ function NullUI:SetTheme(value)
    for property, binding in pairs(bindings) do instance[property] = ResolveTheme(binding) end
   else
    ThemeBindings[instance] = nil
+  end
+ end
+ for _, window in ipairs(self._Windows) do
+  if window._tabIndicator and window._tabIndicator.Parent then
+   window._tabIndicator.BackgroundColor3 = self.Theme.Accent
+  end
+  if window._tabIndicatorAccent and window._tabIndicatorAccent.Parent then
+   window._tabIndicatorAccent.BackgroundColor3 = self.Theme.Accent
+  end
+  local selected = window._currentTab
+  if selected and selected._icon and selected._icon.Parent then
+   selected._icon.ImageColor3 = self.Theme.Accent
   end
  end
  return self
@@ -2304,16 +2332,13 @@ function NullUI:Modal(opts)
 	return { Close = close }
 end
 
-local DRAG_SMOOTH_SPEED = 22
-
-local function SetupSmoothDrag(frame, handle, janitor)
+local function SetupSmoothDrag(frame, handle, janitor, onInteraction)
 	handle = handle or frame
 
 	local detector = handle:FindFirstChildWhichIsA("UIDragDetector")
 	if detector then detector.Enabled = false end
 
 	local dragging = false
-	local settling = false
 	local mouseOffset = Vector2.zero
 	local activeInput = nil
 
@@ -2331,7 +2356,6 @@ local function SetupSmoothDrag(frame, handle, janitor)
 	end
 
 	local currentPosition = frameOffset()
-	local targetPosition = currentPosition
 
 	local function clampToScreen(pos)
 		local view = ViewportSize()
@@ -2351,8 +2375,6 @@ local function SetupSmoothDrag(frame, handle, janitor)
 
 	function api.Sync()
 		currentPosition = frameOffset()
-		targetPosition = currentPosition
-		settling = false
 	end
 
 	janitor:Add(handle.InputBegan:Connect(function(input)
@@ -2362,11 +2384,10 @@ local function SetupSmoothDrag(frame, handle, janitor)
 		end
 		if dragging then return end
 		dragging = true
-		settling = true
 		activeInput = input
 		currentPosition = frameOffset()
-		targetPosition = currentPosition
 		mouseOffset = Vector2.new(input.Position.X, input.Position.Y) - currentPosition
+		if onInteraction then onInteraction(true) end
 	end))
 
 	janitor:Add(UserInputService.InputChanged:Connect(function(input)
@@ -2379,9 +2400,15 @@ local function SetupSmoothDrag(frame, handle, janitor)
 			and activeInput and input ~= activeInput then
 			return
 		end
-		targetPosition = clampToScreen(
+		currentPosition = clampToScreen(
 			Vector2.new(input.Position.X, input.Position.Y) - mouseOffset
 		)
+		local scale = GetUIScale()
+		local position = UDim2.fromOffset(
+			math.round(currentPosition.X / scale),
+			math.round(currentPosition.Y / scale)
+		)
+		if frame.Position ~= position then frame.Position = position end
 	end))
 
 	janitor:Add(UserInputService.InputEnded:Connect(function(input)
@@ -2390,52 +2417,23 @@ local function SetupSmoothDrag(frame, handle, janitor)
 				and input.UserInputType == Enum.UserInputType.MouseButton1) then
 			dragging = false
 			activeInput = nil
+			if onInteraction then onInteraction(false) end
 		end
-	end))
-
-	janitor:Add(RunService.RenderStepped:Connect(function(dt)
-		if not dragging and not settling then return end
-		if not frame.Parent then return end
-
-		local alpha = 1 - math.exp(-DRAG_SMOOTH_SPEED * dt)
-		currentPosition = currentPosition:Lerp(targetPosition, alpha)
-
-		if not dragging and (currentPosition - targetPosition).Magnitude < 0.5 then
-			currentPosition = targetPosition
-			settling = false
-		end
-
-		local s = GetUIScale()
-  local nextPosition = UDim2.fromOffset(math.round(currentPosition.X / s), math.round(currentPosition.Y / s))
-  if frame.Position ~= nextPosition then frame.Position = nextPosition end
 	end))
 
 	return api
 end
 
-local function SetupResize(frame, handle, janitor, opts)
+local function SetupResize(frame, handle, janitor, opts, onInteraction)
 	opts = opts or {}
 	local minSize = opts.MinSize or Vector2.new(420, 300)
 	local onResize = opts.OnResize
 
 	local resizing = false
-	local startSize, startTopLeft, startInput, activeInput
-
-	janitor:Add(handle.InputBegan:Connect(function(input)
-		if input.UserInputType ~= Enum.UserInputType.MouseButton1
-			and input.UserInputType ~= Enum.UserInputType.Touch then
-			return
-		end
-		if resizing then return end
-		resizing = true
-		activeInput = input
-		startSize = frame.AbsoluteSize
-		startTopLeft = frame.AbsolutePosition
-		startInput = Vector2.new(input.Position.X, input.Position.Y)
-	end))
-
 	local pendingPosition
-	local resizeJob = {}
+	local startSize, startTopLeft, startInput, activeInput
+	local resizeRenderConnection
+
 	local function applyResize()
 		if not pendingPosition or not frame.Parent then return end
 		local position = pendingPosition
@@ -2454,15 +2452,32 @@ local function SetupResize(frame, handle, janitor, opts)
 		local centerY = startTopLeft.Y + newH / 2
 		frame.Position = UDim2.fromOffset(math.round(centerX / s), math.round(centerY / s))
 
-		if onResize then onResize(frame.Size, false) end
 	end
-	janitor:Add(function() UIJobs[resizeJob] = nil end)
+
+	janitor:Add(handle.InputBegan:Connect(function(input)
+		if input.UserInputType ~= Enum.UserInputType.MouseButton1
+			and input.UserInputType ~= Enum.UserInputType.Touch then
+			return
+		end
+		if resizing then return end
+		resizing = true
+		activeInput = input
+		pendingPosition = nil
+		startSize = frame.AbsoluteSize
+		startTopLeft = frame.AbsolutePosition
+		startInput = Vector2.new(input.Position.X, input.Position.Y)
+		if onInteraction then onInteraction(true) end
+		resizeRenderConnection = RunService.RenderStepped:Connect(applyResize)
+	end))
+	janitor:Add(function()
+		if resizeRenderConnection then resizeRenderConnection:Disconnect(); resizeRenderConnection = nil end
+	end)
+
 	janitor:Add(UserInputService.InputChanged:Connect(function(input)
 		if not resizing then return end
 		if input.UserInputType ~= Enum.UserInputType.MouseMovement and input.UserInputType ~= Enum.UserInputType.Touch then return end
 		if input.UserInputType == Enum.UserInputType.Touch and input ~= activeInput then return end
 		pendingPosition = input.Position
-		ScheduleUI(resizeJob, applyResize)
 	end))
 
 	janitor:Add(UserInputService.InputEnded:Connect(function(input)
@@ -2470,10 +2485,12 @@ local function SetupResize(frame, handle, janitor, opts)
 		if input == activeInput
 			or (activeInput and activeInput.UserInputType == Enum.UserInputType.MouseButton1
 				and input.UserInputType == Enum.UserInputType.MouseButton1) then
+			pendingPosition = input.Position
 			applyResize()
-			UIJobs[resizeJob] = nil
+			if resizeRenderConnection then resizeRenderConnection:Disconnect(); resizeRenderConnection = nil end
 			resizing = false
 			activeInput = nil
+			if onInteraction then onInteraction(false) end
 			if onResize then onResize(frame.Size, true) end
 		end
 	end))
@@ -2932,6 +2949,7 @@ function NullUI:CreateWindow(opts)
 		_tabBar         = tabBar,
 		_tabIndicatorLayer = tabIndicatorLayer,
 		_tabIndicator   = tabIndicator,
+		_tabIndicatorAccent = tabIndicatorAccent,
 		_titleLabel     = titleLabel,
 		_subLabel       = subLabel,
 		_tabs           = {},
@@ -2949,9 +2967,14 @@ function NullUI:CreateWindow(opts)
 	}, Window)
 
 	table.insert(NullUI._Windows, self)
+	local function setManipulating(active)
+		if self._acrylic and self._acrylic.SetSuspended then
+			self._acrylic:SetSuspended(active)
+		end
+	end
 
 	if opts.Draggable ~= false then
-		self._drag = SetupSmoothDrag(main, topbar, jan)
+		self._drag = SetupSmoothDrag(main, topbar, jan, setManipulating)
 	end
 
 	if opts.Resizable ~= false then
@@ -2969,7 +2992,7 @@ function NullUI:CreateWindow(opts)
 					self._sizeBeforeMinimize = newSize
 				end
 			end,
-		})
+		}, setManipulating)
 	else
 		resizeHandle.Visible = false
 	end
